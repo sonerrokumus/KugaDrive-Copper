@@ -36,6 +36,22 @@
             android:name=".SettingsActivity"
             android:exported="false" />
 
+        <activity
+            android:name=".car.MainCarActivity"
+            android:exported="false"
+            android:label="KUGA COPPER EDITION" />
+
+        <service
+            android:name=".car.CarService"
+            android:exported="true"
+            android:label="KUGA COPPER EDITION">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="com.google.android.gms.car.category.CATEGORY_PROJECTION" />
+                <category android:name="com.google.android.gms.car.category.CATEGORY_PROJECTION_OEM" />
+            </intent-filter>
+        </service>
+
         <service
             android:name=".KugaMediaService"
             android:exported="true"
