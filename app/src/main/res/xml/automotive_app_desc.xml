@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<automotiveApp>
-    <uses name="projection" />
-    <uses name="service" />
+<automotiveApp xmlns:tools="http://schemas.android.com/tools">
+    <uses name="media" />
+    <uses name="projection" tools:ignore="InvalidUsesTagAttribute" />
+    <uses name="service" tools:ignore="InvalidUsesTagAttribute" />
 </automotiveApp>
