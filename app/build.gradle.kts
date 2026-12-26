@@ -6,7 +6,7 @@ plugins {
 val buildNumber = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
 
 android {
-    namespace = "com.kugadrive.copper"
+    namespace = "com.kugadrive.app"
     compileSdk = 35
 
     defaultConfig {
