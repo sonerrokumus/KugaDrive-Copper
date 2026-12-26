@@ -27,12 +27,18 @@ import androidx.core.content.ContextCompat
 import androidx.media.MediaBrowserServiceCompat
 
 /**
- * Android Auto'nun medya uygulaması olarak gördüğü servis.
- * Telefondaki müzikleri listeler ve çalar. (İskelet: radyo/podcast sonra eklenecek.)
+ * Android Auto MEDIA uygulaması.
+ * İlk prototipte kök menü yalnızca Radyo ve Müzik Arşivim içerir.
  */
 class KugaMediaService : MediaBrowserServiceCompat() {
 
-    private data class Track(val id: Long, val title: String, val artist: String, val uri: Uri)
+    private data class Track(
+        val id: String,
+        val title: String,
+        val artist: String,
+        val uri: Uri,
+        val radio: Boolean = false
+    )
 
     private lateinit var session: MediaSessionCompat
     private lateinit var audioManager: AudioManager
@@ -40,15 +46,25 @@ class KugaMediaService : MediaBrowserServiceCompat() {
     private var queue: List<Track> = emptyList()
     private var index = -1
     private var focusRequest: AudioFocusRequest? = null
+    private var currentTrack: Track? = null
+
+    private val radioStations = listOf(
+        Track("radio_trt_fm", "TRT FM", "Canlı radyo", Uri.parse("https://radio-trtfm.live.trt.com.tr/master.m3u8"), true),
+        Track("radio_1", "TRT Radyo 1", "Canlı radyo", Uri.parse("https://radio-trtradyo1.live.trt.com.tr/master.m3u8"), true),
+        Track("radio_3", "TRT Radyo 3", "Canlı radyo", Uri.parse("https://radio-trtradyo3.live.trt.com.tr/master.m3u8"), true),
+        Track("radio_nagme", "TRT Nağme", "Canlı radyo", Uri.parse("https://radio-trtnagme.live.trt.com.tr/master.m3u8"), true),
+        Track("radio_turku", "TRT Türkü", "Canlı radyo", Uri.parse("https://radio-trtturku.live.trt.com.tr/master.m3u8"), true),
+        Track("radio_haber", "TRT Radyo Haber", "Canlı radyo", Uri.parse("https://radio-trtradyohaber.live.trt.com.tr/master.m3u8"), true)
+    )
 
     override fun onCreate() {
         super.onCreate()
         audioManager = getSystemService(AUDIO_SERVICE) as AudioManager
         val nm = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
         nm.createNotificationChannel(
-            NotificationChannel(CHANNEL, "KugaDrive müzik", NotificationManager.IMPORTANCE_LOW)
+            NotificationChannel(CHANNEL, "KUGA COPPER medya", NotificationManager.IMPORTANCE_LOW)
         )
-        session = MediaSessionCompat(this, "KugaDrive").apply {
+        session = MediaSessionCompat(this, "KugaCopperMedia").apply {
             setCallback(callback)
             isActive = true
         }
@@ -69,23 +85,43 @@ class KugaMediaService : MediaBrowserServiceCompat() {
         parentId: String,
         result: Result<MutableList<MediaBrowserCompat.MediaItem>>
     ) {
-        if (parentId != ROOT) {
-            result.sendResult(mutableListOf())
-            return
+        when (parentId) {
+            ROOT -> {
+                val items = listOf(
+                    folder(RADIO_FOLDER, "Radyo", "Canlı radyo istasyonları"),
+                    folder(MUSIC_FOLDER, "Müzik Arşivim", "Telefona kayıtlı müzikler")
+                )
+                result.sendResult(items.toMutableList())
+            }
+            RADIO_FOLDER -> result.sendResult(radioStations.map { playable(it) }.toMutableList())
+            MUSIC_FOLDER -> {
+                result.detach()
+                Thread {
+                    val tracks = loadTracks()
+                    val items = tracks.map { playable(it) }.toMutableList()
+                    result.sendResult(items)
+                }.start()
+            }
+            else -> result.sendResult(mutableListOf())
         }
-        result.detach()
-        Thread {
-            queue = loadTracks()
-            val items = queue.map {
-                val d = MediaDescriptionCompat.Builder()
-                    .setMediaId(it.id.toString())
-                    .setTitle(it.title)
-                    .setSubtitle(it.artist)
-                    .build()
-                MediaBrowserCompat.MediaItem(d, MediaBrowserCompat.MediaItem.FLAG_PLAYABLE)
-            }.toMutableList()
-            result.sendResult(items)
-        }.start()
+    }
+
+    private fun folder(id: String, title: String, subtitle: String): MediaBrowserCompat.MediaItem {
+        val d = MediaDescriptionCompat.Builder()
+            .setMediaId(id)
+            .setTitle(title)
+            .setSubtitle(subtitle)
+            .build()
+        return MediaBrowserCompat.MediaItem(d, MediaBrowserCompat.MediaItem.FLAG_BROWSABLE)
+    }
+
+    private fun playable(track: Track): MediaBrowserCompat.MediaItem {
+        val d = MediaDescriptionCompat.Builder()
+            .setMediaId(track.id)
+            .setTitle(track.title)
+            .setSubtitle(track.artist)
+            .build()
+        return MediaBrowserCompat.MediaItem(d, MediaBrowserCompat.MediaItem.FLAG_PLAYABLE)
     }
 
     private fun loadTracks(): List<Track> {
@@ -94,19 +130,24 @@ class KugaMediaService : MediaBrowserServiceCompat() {
         if (ContextCompat.checkSelfPermission(this, perm) != PackageManager.PERMISSION_GRANTED) return emptyList()
 
         val base = MediaStore.Audio.Media.EXTERNAL_CONTENT_URI
-        val proj = arrayOf(
+        val projection = arrayOf(
             MediaStore.Audio.Media._ID,
             MediaStore.Audio.Media.TITLE,
             MediaStore.Audio.Media.ARTIST
         )
         val list = ArrayList<Track>()
         contentResolver.query(
-            base, proj, "${MediaStore.Audio.Media.IS_MUSIC} != 0", null,
+            base, projection, "${MediaStore.Audio.Media.IS_MUSIC} != 0", null,
             "${MediaStore.Audio.Media.TITLE} COLLATE NOCASE ASC"
         )?.use { c ->
             while (c.moveToNext()) {
                 val id = c.getLong(0)
-                list += Track(id, c.getString(1) ?: "?", c.getString(2) ?: "", ContentUris.withAppendedId(base, id))
+                list += Track(
+                    "music_$id",
+                    c.getString(1) ?: "Bilinmeyen parça",
+                    c.getString(2) ?: "Bilinmeyen sanatçı",
+                    ContentUris.withAppendedId(base, id)
+                )
             }
         }
         return list
@@ -114,98 +155,139 @@ class KugaMediaService : MediaBrowserServiceCompat() {
 
     private val callback = object : MediaSessionCompat.Callback() {
         override fun onPlayFromMediaId(mediaId: String, extras: Bundle?) {
-            if (queue.isEmpty()) queue = loadTracks()
-            val i = queue.indexOfFirst { it.id.toString() == mediaId }
-            if (i >= 0) playIndex(i)
+            when {
+                mediaId.startsWith("radio_") -> {
+                    queue = radioStations
+                    val i = queue.indexOfFirst { it.id == mediaId }
+                    if (i >= 0) playIndex(i)
+                }
+                mediaId.startsWith("music_") -> {
+                    if (queue.none { it.id.startsWith("music_") }) queue = loadTracks()
+                    val i = queue.indexOfFirst { it.id == mediaId }
+                    if (i >= 0) playIndex(i)
+                }
+            }
         }
 
         override fun onPlay() {
             val p = player
             if (p != null) {
-                if (requestFocus()) { p.start(); setState(PlaybackStateCompat.STATE_PLAYING) }
-            } else {
-                if (queue.isEmpty()) queue = loadTracks()
-                if (queue.isNotEmpty()) playIndex(if (index >= 0) index else 0)
+                if (requestFocus()) {
+                    p.start()
+                    setState(PlaybackStateCompat.STATE_PLAYING)
+                }
+            } else if (queue.isNotEmpty()) {
+                playIndex(if (index >= 0) index else 0)
             }
         }
 
         override fun onPause() {
-            player?.pause()
+            try { player?.pause() } catch (_: Exception) { }
             setState(PlaybackStateCompat.STATE_PAUSED)
         }
 
-        override fun onSkipToNext() = next()
-        override fun onSkipToPrevious() {
-            if (queue.isNotEmpty()) playIndex((index - 1 + queue.size) % queue.size)
-        }
+        override fun onSkipToNext() = next(1)
+        override fun onSkipToPrevious() = next(-1)
 
         override fun onStop() {
             releasePlayer()
+            currentTrack = null
             setState(PlaybackStateCompat.STATE_STOPPED)
             ServiceCompat.stopForeground(this@KugaMediaService, ServiceCompat.STOP_FOREGROUND_REMOVE)
         }
     }
 
-    private fun next() {
-        if (queue.isNotEmpty()) playIndex((index + 1) % queue.size)
+    private fun next(direction: Int) {
+        if (queue.isEmpty()) return
+        val nextIndex = (index + direction + queue.size) % queue.size
+        playIndex(nextIndex)
     }
 
     private fun playIndex(i: Int) {
-        val t = queue.getOrNull(i) ?: return
+        val track = queue.getOrNull(i) ?: return
         index = i
+        currentTrack = track
         releasePlayer()
         if (!requestFocus()) return
+
         session.setMetadata(
             MediaMetadataCompat.Builder()
-                .putString(MediaMetadataCompat.METADATA_KEY_TITLE, t.title)
-                .putString(MediaMetadataCompat.METADATA_KEY_ARTIST, t.artist)
+                .putString(MediaMetadataCompat.METADATA_KEY_MEDIA_ID, track.id)
+                .putString(MediaMetadataCompat.METADATA_KEY_TITLE, track.title)
+                .putString(MediaMetadataCompat.METADATA_KEY_ARTIST, track.artist)
+                .putLong(MediaMetadataCompat.METADATA_KEY_DURATION, if (track.radio) 0L else -1L)
                 .build()
         )
         setState(PlaybackStateCompat.STATE_BUFFERING)
-        player = MediaPlayer().apply {
-            setAudioAttributes(
-                AudioAttributes.Builder()
-                    .setUsage(AudioAttributes.USAGE_MEDIA)
-                    .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
-                    .build()
-            )
-            setDataSource(this@KugaMediaService, t.uri)
-            setOnPreparedListener { it.start(); setState(PlaybackStateCompat.STATE_PLAYING) }
-            setOnCompletionListener { next() }
-            setOnErrorListener { _, _, _ -> next(); true }
-            prepareAsync()
+
+        try {
+            player = MediaPlayer().apply {
+                setAudioAttributes(
+                    AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_MEDIA)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                        .build()
+                )
+                setOnPreparedListener {
+                    it.start()
+                    setState(PlaybackStateCompat.STATE_PLAYING)
+                }
+                setOnErrorListener { _, _, _ ->
+                    setState(PlaybackStateCompat.STATE_ERROR)
+                    true
+                }
+                setDataSource(this@KugaMediaService, track.uri)
+                prepareAsync()
+            }
+        } catch (_: Exception) {
+            setState(PlaybackStateCompat.STATE_ERROR)
         }
     }
 
     private fun releasePlayer() {
-        player?.release()
+        try { player?.reset() } catch (_: Exception) { }
+        try { player?.release() } catch (_: Exception) { }
         player = null
-        focusRequest?.let { audioManager.abandonAudioFocusRequest(it) }
+        focusRequest?.let {
+            if (Build.VERSION.SDK_INT >= 26) audioManager.abandonAudioFocusRequest(it)
+        }
         focusRequest = null
     }
 
     private fun requestFocus(): Boolean {
-        val req = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
-            .setAudioAttributes(
-                AudioAttributes.Builder()
-                    .setUsage(AudioAttributes.USAGE_MEDIA)
-                    .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
-                    .build()
-            )
-            .setOnAudioFocusChangeListener { change ->
-                when (change) {
-                    AudioManager.AUDIOFOCUS_LOSS, AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> callback.onPause()
-                    else -> Unit
+        if (Build.VERSION.SDK_INT >= 26) {
+            val req = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
+                .setAudioAttributes(
+                    AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_MEDIA)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                        .build()
+                )
+                .setOnAudioFocusChangeListener { change ->
+                    when (change) {
+                        AudioManager.AUDIOFOCUS_LOSS,
+                        AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> callback.onPause()
+                        else -> Unit
+                    }
                 }
-            }
-            .build()
-        focusRequest = req
-        return audioManager.requestAudioFocus(req) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED
+                .build()
+            focusRequest = req
+            return audioManager.requestAudioFocus(req) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED
+        }
+        @Suppress("DEPRECATION")
+        return audioManager.requestAudioFocus(
+            { change -> if (change <= 0) callback.onPause() },
+            AudioManager.STREAM_MUSIC,
+            AudioManager.AUDIOFOCUS_GAIN
+        ) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED
     }
 
     private fun setState(state: Int) {
-        val pos: Long = (try { player?.currentPosition?.toLong() } catch (_: Exception) { null })
-            ?: PlaybackStateCompat.PLAYBACK_POSITION_UNKNOWN
+        val position = try {
+            player?.currentPosition?.toLong() ?: PlaybackStateCompat.PLAYBACK_POSITION_UNKNOWN
+        } catch (_: Exception) {
+            PlaybackStateCompat.PLAYBACK_POSITION_UNKNOWN
+        }
         session.setPlaybackState(
             PlaybackStateCompat.Builder()
                 .setActions(
@@ -214,7 +296,7 @@ class KugaMediaService : MediaBrowserServiceCompat() {
                         PlaybackStateCompat.ACTION_SKIP_TO_NEXT or PlaybackStateCompat.ACTION_SKIP_TO_PREVIOUS or
                         PlaybackStateCompat.ACTION_PLAY_FROM_MEDIA_ID
                 )
-                .setState(state, pos, 1f)
+                .setState(state, position, 1f)
                 .build()
         )
         try {
@@ -227,17 +309,17 @@ class KugaMediaService : MediaBrowserServiceCompat() {
             } else if (state == PlaybackStateCompat.STATE_PAUSED) {
                 ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_DETACH)
             }
-        } catch (_: Exception) {
-            // Arka planda foreground başlatılamazsa müzik yine de çalar.
-        }
+        } catch (_: Exception) { }
     }
 
     private fun notification() = NotificationCompat.Builder(this, CHANNEL)
         .setSmallIcon(R.drawable.ic_notification)
-        .setContentTitle(queue.getOrNull(index)?.title ?: getString(R.string.app_name))
-        .setContentText(queue.getOrNull(index)?.artist)
+        .setContentTitle(currentTrack?.title ?: getString(R.string.app_name))
+        .setContentText(currentTrack?.artist ?: "Medya oynatıcı")
         .setContentIntent(
-            PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
+            PendingIntent.getActivity(
+                this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE
+            )
         )
         .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
         .setStyle(androidx.media.app.NotificationCompat.MediaStyle().setMediaSession(session.sessionToken))
@@ -245,7 +327,9 @@ class KugaMediaService : MediaBrowserServiceCompat() {
 
     companion object {
         private const val ROOT = "kuga_root"
-        private const val CHANNEL = "kuga_music"
-        private const val NOTIF_ID = 1
+        private const val RADIO_FOLDER = "folder_radio"
+        private const val MUSIC_FOLDER = "folder_music"
+        private const val CHANNEL = "kuga_copper_media"
+        private const val NOTIF_ID = 42
     }
 }
