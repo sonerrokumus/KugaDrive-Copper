@@ -40,7 +40,6 @@ public class MainCarActivity extends CarActivity {
                     @Override public void onConnected() {
                         try {
                             controller = new MediaControllerCompat(MainCarActivity.this, browser.getSessionToken());
-                            MediaControllerCompat.setMediaController(MainCarActivity.this, controller);
                             showFolder("kuga_root");
                         } catch (Exception ignored) { }
                     }
@@ -169,7 +168,7 @@ public class MainCarActivity extends CarActivity {
         items.addView(t);
     }
 
-    @Override protected void onDestroy() {
+    @Override public void onDestroy() {
         if (browser != null) {
             try { browser.disconnect(); } catch (Exception ignored) { }
         }
