@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.KugaDrive" parent="Theme.Material3.Dark.NoActionBar">
+        <item name="colorPrimary">@color/bakir</item>
+        <item name="colorOnPrimary">@color/kahve_gece</item>
+        <item name="colorPrimaryContainer">@color/bakir_koyu</item>
+        <item name="colorOnPrimaryContainer">@color/yazi</item>
+        <item name="colorSecondary">@color/bakir_acik</item>
+        <item name="colorSurface">@color/kahve_panel</item>
+        <item name="colorOnSurface">@color/yazi</item>
+        <item name="colorOutline">@color/kahve_kenar</item>
+        <item name="android:colorBackground">@color/kahve_gece</item>
+        <item name="android:windowBackground">@color/kahve_gece</item>
+        <item name="android:statusBarColor">@color/kahve_gece</item>
+        <item name="android:navigationBarColor">@color/kahve_gece</item>
+    </style>
+</resources>

@@ -1,0 +1,8 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <!-- K harfi -->
+    <path android:fillColor="#E0A070" android:pathData="M36,30h9v48h-9z" />
+    <path android:fillColor="#B87333" android:pathData="M45,54L63,30h11L54,57z" />
+    <path android:fillColor="#B87333" android:pathData="M54,57L76,78H65L45,60z" />
+</vector>

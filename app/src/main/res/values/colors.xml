@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- KugaDrive renk paleti: bakır kahverengi.
+     Araç renginden alındı: kaporta orta ton #A25B2F, ışık #D07D47, gölge #723F23
+     (arayüz için biraz açıldı). Değiştirmek için sadece bu dosyayı düzenle. -->
+<resources>
+    <color name="bakir">#C56A33</color>
+    <color name="bakir_acik">#E08A4F</color>
+    <color name="bakir_koyu">#723F23</color>
+
+    <color name="kahve_gece">#120A06</color>
+    <color name="kahve_panel">#22130C</color>
+    <color name="kahve_kenar">#5A3520</color>
+
+    <color name="yazi">#F7ECE3</color>
+    <color name="yazi_soluk">#CDB4A3</color>
+    <color name="uyari">#FFB547</color>
+
+    <!-- Arka plan resminin üstündeki koyu perde (yazılar okunsun diye) -->
+    <color name="perde">#66120A06</color>
+    <color name="panel_seffaf">#CC22130C</color>
+</resources>

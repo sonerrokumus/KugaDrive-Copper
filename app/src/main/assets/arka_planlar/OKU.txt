@@ -1,0 +1,6 @@
+Bu klasore koydugun JPG/PNG/WEBP resimler, uygulamada
+Ayarlar > Arka planlar listesinde gorunur.
+Dosya adi listede isim olur: 01_bogaz_yagmur.jpg -> "Boğaz yağmur"
+Onerilen boyut: en uzun kenar 1280-1920 px, dosya basina 300 KB civari.
+
+GitHub'da: Add file > Upload files ile JPG'leri bu klasore yukle.

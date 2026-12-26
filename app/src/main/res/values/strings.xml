@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">KUGA COPPER EDITION</string>
+    <string name="alt_baslik">Ford Kuga 2017 · Copper</string>
+    <string name="kmh">km/h</string>
+    <string name="mesafe">Mesafe</string>
+    <string name="ortalama">Ortalama</string>
+    <string name="en_yuksek">En yüksek</string>
+    <string name="ayarlar">Ayarlar</string>
+    <string name="yolculugu_sifirla">Yolculuğu sıfırla</string>
+    <string name="arka_plan_kaydedildi">Arka plan kaydedildi</string>
+    <string name="arka_plan_hata">Resim okunamadı</string>
+    <string name="yardim_baslik">Android Auto medya bağlantısı</string>
+    <string name="yardim_metin">Bu ilk aktarım sürümünde telefon tarafındaki hız göstergesi, sürüş istatistikleri, yerel müzik servisi ve ayarlar korunmuştur. Android Auto özel KUGA ekranı ayrı bir uyumluluk prototipi olarak geliştirilecektir.</string>
+    <string name="arka_planlar">Arka planlar</string>
+    <string name="slot_ana">Ana ekran</string>
+    <string name="slot_ayarlar">Ayarlar ekranı</string>
+    <string name="slot_kilit">Kilit ekranı</string>
+    <string name="slot_hepsi">Hepsi için tek resim</string>
+    <string name="sec_otomatik">Otomatik</string>
+    <string name="sec_rastgele">Her açılışta farklı</string>
+    <string name="sec_telefon">Telefondan seç…</string>
+    <string name="sec_telefon_resmi">Telefondan seçilen resim</string>
+    <string name="sec_duz">Düz bakır renk</string>
+    <string name="galeri_ipucu">Galeri resimleri uygulamanın içindeki assets/arka_planlar klasöründen gelir.</string>
+</resources>

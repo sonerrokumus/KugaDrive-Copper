@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Foto üstünde: üstte hafif, ortada şeffafa yakın, altta koyu perde (yazılar okunsun) -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android">
+    <gradient
+        android:angle="270"
+        android:startColor="#99120A06"
+        android:centerColor="#33120A06"
+        android:endColor="#E6120A06" />
+</shape>

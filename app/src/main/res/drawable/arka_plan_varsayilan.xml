@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Resim seçilmediyse görünen bakır-kahve geçişli arka plan -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android">
+    <gradient
+        android:angle="270"
+        android:startColor="#5A3220"
+        android:centerColor="#2A180F"
+        android:endColor="#100906" />
+</shape>
