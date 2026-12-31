@@ -137,7 +137,7 @@ class KugaMediaService : MediaBrowserServiceCompat() {
     }
 
     override fun onGetRoot(clientPackageName: String, clientUid: Int, rootHints: Bundle?): BrowserRoot =
-        BrowserRoot(if (clientPackageName == GEARHEAD_PACKAGE) AA_ROOT else ROOT, null)
+        BrowserRoot(AA_ROOT, null)
 
     override fun onLoadChildren(
         parentId: String,
