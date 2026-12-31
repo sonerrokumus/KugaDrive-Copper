@@ -351,15 +351,15 @@ class RadioActivity : AppCompatActivity() {
         }
         val name = EditText(this).apply {
             hint = "Radyo adı"
-            singleLine = true
-            setTextColor(text)
+            isSingleLine = true
+            setTextColor(this@RadioActivity.text)
             setHintTextColor(muted)
         }
         val url = EditText(this).apply {
             hint = "Yayın adresi (https://...)"
-            singleLine = true
+            isSingleLine = true
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
-            setTextColor(text)
+            setTextColor(this@RadioActivity.text)
             setHintTextColor(muted)
         }
         form.addView(name, LinearLayout.LayoutParams(-1, dp(52)))
