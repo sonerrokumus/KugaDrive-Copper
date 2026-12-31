@@ -1,6 +1,10 @@
 package com.kugadrive.app.car;
 
 import android.content.ComponentName;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.provider.CallLog;
+import android.provider.ContactsContract;
 import android.graphics.Typeface;
 import android.net.Uri;
 import android.os.Bundle;
@@ -10,6 +14,7 @@ import android.os.SystemClock;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.ImageView;
+import android.widget.EditText;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -44,6 +49,9 @@ public class MainCarActivity extends CarActivity {
     private MediaControllerCompat controller;
     private String selectedFolder = "kuga_root";
     private String currentPage = "ANA SAYFA";
+    private EditText phoneNumber;
+    private LinearLayout phoneItems;
+    private String phoneListMode = "SON ARAMALAR";
     private ImageView heroImage;
     private ImageView playerArt;
     private TextView playerTitle;
@@ -178,6 +186,7 @@ public class MainCarActivity extends CarActivity {
         if ("ANA SAYFA".equals(label)) { showHome(); return; }
         if ("RADYO".equals(label)) { showMediaPage("RADYO", "folder_radio"); return; }
         if ("MEDYA".equals(label)) { showMediaPage("MEDYA", "folder_music"); return; }
+        if ("TELEFONU KULLAN".equals(label)) { showPhonePage(); return; }
 
         content.removeAllViews();
         addHeading(label);
@@ -196,6 +205,129 @@ public class MainCarActivity extends CarActivity {
     }
 
     @Override
+    private void showPhonePage() {
+        currentPage = "TELEFONU KULLAN";
+        content.removeAllViews();
+        addHeading("TELEFON");
+        phoneNumber = new EditText(this);
+        phoneNumber.setSingleLine(true);
+        phoneNumber.setHint("Telefon numarası");
+        phoneNumber.setTextColor(TEXT);
+        phoneNumber.setHintTextColor(MUTED);
+        phoneNumber.setTextSize(20);
+        phoneNumber.setPadding(12, 8, 12, 8);
+        phoneNumber.setBackgroundColor(PANEL);
+        content.addView(phoneNumber, new LinearLayout.LayoutParams(-1, 52));
+        String[] keys = {"1","2","3","4","5","6","7","8","9","*","0","#"};
+        for (int r = 0; r < 4; r++) {
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            content.addView(row);
+            for (int col = 0; col < 3; col++) {
+                final String key = keys[r * 3 + col];
+                addControl(row, key, v -> phoneNumber.append(key));
+            }
+        }
+        LinearLayout actions = new LinearLayout(this);
+        actions.setOrientation(LinearLayout.HORIZONTAL);
+        content.addView(actions);
+        addControl(actions, "SİL", v -> {
+            if (phoneNumber.length() > 0)
+                phoneNumber.getText().delete(phoneNumber.length() - 1, phoneNumber.length());
+        });
+        addControl(actions, "ARA", v -> dialPhone(phoneNumber.getText().toString()));
+        LinearLayout tabs = new LinearLayout(this);
+        tabs.setOrientation(LinearLayout.HORIZONTAL);
+        content.addView(tabs);
+        addControl(tabs, "SON ARAMALAR", v -> loadPhoneList("SON ARAMALAR"));
+        addControl(tabs, "REHBER", v -> loadPhoneList("REHBER"));
+        phoneItems = new LinearLayout(this);
+        phoneItems.setOrientation(LinearLayout.VERTICAL);
+        content.addView(phoneItems);
+        loadPhoneList("SON ARAMALAR");
+        if (checkSelfPermission(android.Manifest.permission.READ_CONTACTS) != PackageManager.PERMISSION_GRANTED ||
+                checkSelfPermission(android.Manifest.permission.READ_CALL_LOG) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{android.Manifest.permission.READ_CONTACTS,
+                    android.Manifest.permission.READ_CALL_LOG}, 88);
+        }
+    }
+
+    private void dialPhone(String value) {
+        String number = value == null ? "" : value.trim();
+        if (number.isEmpty()) return;
+        try { startActivity(new Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + Uri.encode(number)))); }
+        catch (Exception ignored) { }
+    }
+
+    private void loadPhoneList(String mode) {
+        phoneListMode = mode;
+        if (phoneItems == null) return;
+        phoneItems.removeAllViews();
+        boolean contacts = "REHBER".equals(mode);
+        String permission = contacts ? android.Manifest.permission.READ_CONTACTS : android.Manifest.permission.READ_CALL_LOG;
+        if (checkSelfPermission(permission) != PackageManager.PERMISSION_GRANTED) {
+            addInfoCard("İZİN GEREKLİ", contacts ? "Rehberi göstermek için KugaDrive'a Rehber izni ver." :
+                    "Son aramaları göstermek için KugaDrive'a Arama geçmişi izni ver.");
+            return;
+        }
+        android.net.Uri uri = contacts ? ContactsContract.CommonDataKinds.Phone.CONTENT_URI : CallLog.Calls.CONTENT_URI;
+        String[] projection = contacts ?
+                new String[]{ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME, ContactsContract.CommonDataKinds.Phone.NUMBER} :
+                new String[]{CallLog.Calls.CACHED_NAME, CallLog.Calls.NUMBER, CallLog.Calls.TYPE};
+        String order = contacts ? ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME + " COLLATE LOCALIZED ASC" :
+                CallLog.Calls.DATE + " DESC";
+        android.database.Cursor cursor = getContentResolver().query(uri, projection, null, null, order);
+        if (cursor == null) return;
+        int count = 0;
+        try {
+            while (cursor.moveToNext() && count < 40) {
+                String name = cursor.getString(0);
+                String number = cursor.getString(1);
+                String detail = number == null ? "" : number;
+                if (!contacts) {
+                    int type = cursor.getInt(2);
+                    String kind = type == CallLog.Calls.MISSED_TYPE ? "Cevapsız" :
+                            type == CallLog.Calls.INCOMING_TYPE ? "Gelen" : "Giden";
+                    detail = kind + "  •  " + detail;
+                }
+                LinearLayout item = new LinearLayout(this);
+                item.setOrientation(LinearLayout.VERTICAL);
+                item.setBackgroundColor(PANEL);
+                item.setPadding(12, 7, 12, 7);
+                TextView title = new TextView(this);
+                title.setText(name == null ? detail : name);
+                title.setTextColor(COPPER);
+                title.setTextSize(14);
+                item.addView(title);
+                TextView subtitle = new TextView(this);
+                subtitle.setText(detail);
+                subtitle.setTextColor(TEXT);
+                subtitle.setTextSize(11);
+                item.addView(subtitle);
+                item.setOnClickListener(v -> {
+                    if (phoneNumber != null) phoneNumber.setText(number == null ? "" : number);
+                    dialPhone(number);
+                });
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+                lp.bottomMargin = 5;
+                phoneItems.addView(item, lp);
+                count++;
+            }
+        } finally { cursor.close(); }
+        if (count == 0) {
+            TextView empty = new TextView(this);
+            empty.setText("Kayıt bulunamadı");
+            empty.setTextColor(TEXT);
+            phoneItems.addView(empty);
+        }
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == 88) loadPhoneList(phoneListMode);
+    }
+
     public void onResume() {
         super.onResume();
         applyHeroImage();
