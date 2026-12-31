@@ -44,7 +44,7 @@ class MainActivity : AppCompatActivity() {
                 in 11..17 -> "İYİ GÜNLER"
                 else -> "İYİ AKŞAMLAR"
             }
-            clockText?.text = SimpleDateFormat("HH:mm\\nEEEE, d MMMM yyyy", Locale("tr", "TR")).format(now)
+            clockText?.text = SimpleDateFormat("HH:mm\nEEEE, d MMMM yyyy", Locale("tr", "TR")).format(now)
             clockHandler.postDelayed(this, 1000L)
         }
     }
@@ -233,7 +233,12 @@ class MainActivity : AppCompatActivity() {
         setContentView(root)
     }
 
-    override fun onDestroy() {\n        clockHandler.removeCallbacks(clockUpdater)\n        super.onDestroy()\n    }\n\n    private fun openSection(label: String) {
+    override fun onDestroy() {
+        clockHandler.removeCallbacks(clockUpdater)
+        super.onDestroy()
+    }
+
+    private fun openSection(label: String) {
         if (label == "AYARLAR") {
             startActivity(Intent(this, SettingsActivity::class.java))
             return
