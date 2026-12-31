@@ -11,12 +11,18 @@ import android.graphics.drawable.Drawable
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.view.Gravity
 import android.view.View
+import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 class MainActivity : AppCompatActivity() {
 
@@ -25,6 +31,23 @@ class MainActivity : AppCompatActivity() {
     private val panel = Color.rgb(29, 34, 37)
     private val foreground = Color.rgb(245, 239, 232)
     private val muted = Color.rgb(166, 163, 158)
+    private val clockHandler = Handler(Looper.getMainLooper())
+    private var clockText: TextView? = null
+    private var greetingText: TextView? = null
+    private val clockUpdater = object : Runnable {
+        override fun run() {
+            val now = Date()
+            val calendar = java.util.Calendar.getInstance().apply { time = now }
+            val hour = calendar.get(java.util.Calendar.HOUR_OF_DAY)
+            greetingText?.text = when (hour) {
+                in 5..10 -> "GÜNAYDIN"
+                in 11..17 -> "İYİ GÜNLER"
+                else -> "İYİ AKŞAMLAR"
+            }
+            clockText?.text = SimpleDateFormat("HH:mm\\nEEEE, d MMMM yyyy", Locale("tr", "TR")).format(now)
+            clockHandler.postDelayed(this, 1000L)
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -125,8 +148,7 @@ class MainActivity : AppCompatActivity() {
         })
         content.addView(header, LinearLayout.LayoutParams(-1, dp(34)))
 
-        val heroFrame = LinearLayout(this).apply {
-            gravity = Gravity.CENTER
+        val heroFrame = FrameLayout(this).apply {
             setPadding(dp(2), dp(1), dp(2), dp(1))
         }
         val hero = ImageView(this).apply {
@@ -135,8 +157,49 @@ class MainActivity : AppCompatActivity() {
             adjustViewBounds = false
             contentDescription = "Ford Kuga Copper Edition - aracın tamamı"
         }
-        heroFrame.addView(hero, LinearLayout.LayoutParams(-1, -1))
+        heroFrame.addView(hero, FrameLayout.LayoutParams(-1, -1))
+
+        // Görselin sol üstünde zamana göre selamlama.
+        greetingText = TextView(this).apply {
+            textSize = 17f
+            setTextColor(Color.WHITE)
+            typeface = Typeface.DEFAULT_BOLD
+            setShadowLayer(dp(4).toFloat(), 1f, 1f, Color.BLACK)
+            setPadding(dp(12), dp(8), dp(12), dp(8))
+            background = GradientDrawable().apply {
+                setColor(0x660D1012)
+                cornerRadius = dp(8).toFloat()
+                setStroke(dp(1), copper)
+            }
+        }
+        val greetingParams = FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.START).apply {
+            leftMargin = dp(14)
+            topMargin = dp(12)
+        }
+        heroFrame.addView(greetingText, greetingParams)
+
+        // Görselin sağ üstünde canlı saat, gün ve tarih.
+        clockText = TextView(this).apply {
+            textSize = 12f
+            setTextColor(Color.WHITE)
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            gravity = Gravity.END
+            setLineSpacing(0f, 1.05f)
+            setShadowLayer(dp(4).toFloat(), 1f, 1f, Color.BLACK)
+            setPadding(dp(12), dp(8), dp(12), dp(8))
+            background = GradientDrawable().apply {
+                setColor(0x660D1012)
+                cornerRadius = dp(8).toFloat()
+                setStroke(dp(1), copper)
+            }
+        }
+        val clockParams = FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.END).apply {
+            rightMargin = dp(14)
+            topMargin = dp(12)
+        }
+        heroFrame.addView(clockText, clockParams)
         content.addView(heroFrame, LinearLayout.LayoutParams(-1, 0, 1f))
+        clockUpdater.run()
 
         // Alt yatay menü: diğer beş bölüm.
         val bottomMenu = LinearLayout(this).apply {
@@ -170,7 +233,7 @@ class MainActivity : AppCompatActivity() {
         setContentView(root)
     }
 
-    private fun openSection(label: String) {
+    override fun onDestroy() {\n        clockHandler.removeCallbacks(clockUpdater)\n        super.onDestroy()\n    }\n\n    private fun openSection(label: String) {
         if (label == "AYARLAR") {
             startActivity(Intent(this, SettingsActivity::class.java))
             return
