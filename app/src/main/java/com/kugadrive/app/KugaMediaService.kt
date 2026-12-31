@@ -37,7 +37,9 @@ class KugaMediaService : MediaBrowserServiceCompat() {
         val title: String,
         val artist: String,
         val uri: Uri,
-        val radio: Boolean = false
+        val radio: Boolean = false,
+        val duration: Long = 0L,
+        val artUri: Uri? = null
     )
 
     private lateinit var session: MediaSessionCompat
@@ -120,6 +122,7 @@ class KugaMediaService : MediaBrowserServiceCompat() {
             .setMediaId(track.id)
             .setTitle(track.title)
             .setSubtitle(track.artist)
+            .setIconUri(track.artUri)
             .build()
         return MediaBrowserCompat.MediaItem(d, MediaBrowserCompat.MediaItem.FLAG_PLAYABLE)
     }
@@ -133,7 +136,9 @@ class KugaMediaService : MediaBrowserServiceCompat() {
         val projection = arrayOf(
             MediaStore.Audio.Media._ID,
             MediaStore.Audio.Media.TITLE,
-            MediaStore.Audio.Media.ARTIST
+            MediaStore.Audio.Media.ARTIST,
+            MediaStore.Audio.Media.DURATION,
+            MediaStore.Audio.Media.ALBUM_ID
         )
         val list = ArrayList<Track>()
         contentResolver.query(
@@ -146,7 +151,10 @@ class KugaMediaService : MediaBrowserServiceCompat() {
                     "music_$id",
                     c.getString(1) ?: "Bilinmeyen parça",
                     c.getString(2) ?: "Bilinmeyen sanatçı",
-                    ContentUris.withAppendedId(base, id)
+                    ContentUris.withAppendedId(base, id),
+                    false,
+                    c.getLong(3),
+                    Uri.parse("content://media/external/audio/albumart/" + c.getLong(4))
                 )
             }
         }
@@ -189,6 +197,13 @@ class KugaMediaService : MediaBrowserServiceCompat() {
         override fun onSkipToNext() = next(1)
         override fun onSkipToPrevious() = next(-1)
 
+        override fun onSeekTo(pos: Long) {
+            try {
+                player?.seekTo(pos.coerceAtLeast(0L).coerceAtMost(Int.MAX_VALUE.toLong()).toInt())
+                setState(if (player?.isPlaying == true) PlaybackStateCompat.STATE_PLAYING else PlaybackStateCompat.STATE_PAUSED)
+            } catch (_: Exception) { }
+        }
+
         override fun onStop() {
             releasePlayer()
             currentTrack = null
@@ -215,7 +230,10 @@ class KugaMediaService : MediaBrowserServiceCompat() {
                 .putString(MediaMetadataCompat.METADATA_KEY_MEDIA_ID, track.id)
                 .putString(MediaMetadataCompat.METADATA_KEY_TITLE, track.title)
                 .putString(MediaMetadataCompat.METADATA_KEY_ARTIST, track.artist)
-                .putLong(MediaMetadataCompat.METADATA_KEY_DURATION, if (track.radio) 0L else -1L)
+                .putLong(MediaMetadataCompat.METADATA_KEY_DURATION, track.duration)
+                .apply {
+                    track.artUri?.let { putString(MediaMetadataCompat.METADATA_KEY_ALBUM_ART_URI, it.toString()) }
+                }
                 .build()
         )
         setState(PlaybackStateCompat.STATE_BUFFERING)
