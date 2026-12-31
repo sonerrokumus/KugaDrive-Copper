@@ -31,7 +31,7 @@ object KugaShizukuMirror {
     fun hasPermission(): Boolean = try { isRunning() && Shizuku.checkSelfPermission() == android.content.pm.PackageManager.PERMISSION_GRANTED } catch (_: Throwable) { false }
 
     fun bind(context: Context, onConnected: Runnable) {
-        if (service?.pingBinder() == true) { onConnected(); return }
+        if (service?.pingBinder() == true) { onConnected.run(); return }
         callback = onConnected
         if (connecting) return
         connecting = true
