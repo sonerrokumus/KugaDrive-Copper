@@ -44,7 +44,7 @@ class MainActivity : AppCompatActivity() {
             text = label
             gravity = Gravity.CENTER
             textSize = if (compact) 9.5f else 11f
-            setTextColor(foreground)
+            setTextColor(this@MainActivity.foreground)
             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
             background = roundedPanel()
             isAllCaps = false
@@ -189,7 +189,7 @@ class MainActivity : AppCompatActivity() {
         root.addView(TextView(this).apply {
             text = description
             textSize = 15f
-            setTextColor(foreground)
+            setTextColor(this@MainActivity.foreground)
             gravity = Gravity.CENTER
             setPadding(dp(12), dp(12), dp(12), dp(20))
         }, LinearLayout.LayoutParams(-1, 0, 1f))
