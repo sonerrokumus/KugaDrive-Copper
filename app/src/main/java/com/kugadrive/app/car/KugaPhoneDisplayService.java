@@ -105,7 +105,7 @@ public final class KugaPhoneDisplayService extends Binder {
 
     private String launch(String component) throws Exception {
         if (display == null) return "Önce sanal ekranı başlat.";
-        Process process;
+        java.lang.Process process;
         if ("__HOME__".equals(component)) {
             process = new ProcessBuilder("am", "start", "--display",
                     String.valueOf(display.getDisplay().getDisplayId()),
@@ -116,9 +116,14 @@ public final class KugaPhoneDisplayService extends Binder {
                     String.valueOf(display.getDisplay().getDisplayId()),
                     "-n", component, "-f", "270532640").redirectErrorStream(true).start();
         }
-        byte[] bytes = process.getInputStream().readAllBytes();
+        java.io.ByteArrayOutputStream outputBytes = new java.io.ByteArrayOutputStream();
+        try (java.io.InputStream input = process.getInputStream()) {
+            byte[] buffer = new byte[2048];
+            int count;
+            while ((count = input.read(buffer)) != -1) outputBytes.write(buffer, 0, count);
+        }
         process.waitFor();
-        String output = new String(bytes, java.nio.charset.StandardCharsets.UTF_8).trim();
+        String output = outputBytes.toString("UTF-8").trim();
         return output.contains("Error") ? output : "";
     }
 
