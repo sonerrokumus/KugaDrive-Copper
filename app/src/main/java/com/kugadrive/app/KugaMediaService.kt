@@ -11,7 +11,11 @@ import android.content.pm.ServiceInfo
 import android.media.AudioAttributes
 import android.media.AudioFocusRequest
 import android.media.AudioManager
-import android.media.MediaPlayer
+import androidx.media3.common.C
+import androidx.media3.common.MediaItem
+import androidx.media3.common.Player
+import androidx.media3.common.AudioAttributes as Media3AudioAttributes
+import androidx.media3.exoplayer.ExoPlayer
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -47,7 +51,7 @@ class KugaMediaService : MediaBrowserServiceCompat() {
 
     private lateinit var session: MediaSessionCompat
     private lateinit var audioManager: AudioManager
-    private var player: MediaPlayer? = null
+    private var player: ExoPlayer? = null
     private var queue: List<Track> = emptyList()
     private var index = -1
     private var focusRequest: AudioFocusRequest? = null
@@ -58,10 +62,39 @@ class KugaMediaService : MediaBrowserServiceCompat() {
     private var retryTask: Runnable? = null
 
     private fun loadRadioStations(): List<Track> {
+        // Türkiye genelinde popüler ulusal yayınlar ve TRT'nin ulusal/bölgesel kanalları.
         val stations = mutableListOf(
-            Track("radio_power_turk", "Power Türk", "Canlı yayın • Pop", Uri.parse("https://live.powerapp.com.tr/powerturk/abr/playlist.m3u8"), true),
-            Track("radio_kral_fm", "Kral FM", "Canlı yayın • Türkçe müzik", Uri.parse("https://dygedge2.radyotvonline.net/kralfm/playlist.m3u8"), true),
-            Track("radio_trt_fm", "TRT FM", "Canlı yayın • TRT Radyo", Uri.parse("https://radio-trtfm.live.trt.com.tr/master.m3u8"), true)
+            Track("radio_power_turk", "Power Türk", "Pop • Türkçe hitler", Uri.parse("https://live.powerapp.com.tr/powerturk/abr/playlist.m3u8"), true),
+            Track("radio_kral_fm", "Kral FM", "Türkçe • Arabesk", Uri.parse("https://dygedge2.radyotvonline.net/kralfm/playlist.m3u8"), true),
+            Track("radio_trt_fm", "TRT FM", "TRT • Müzik ve eğlence", Uri.parse("https://radio-trtfm.live.trt.com.tr/master.m3u8"), true),
+            Track("radio_trt_1", "TRT Radyo 1", "Haber • Kültür • Program", Uri.parse("https://radio-trtradyo1.live.trt.com.tr/master.m3u8"), true),
+            Track("radio_trt_3", "TRT Radyo 3", "Klasik • Caz • Rock", Uri.parse("https://radio-trtradyo3.live.trt.com.tr/master.m3u8"), true),
+            Track("radio_trt_turku", "TRT Türkü", "Türk halk müziği", Uri.parse("https://radio-trtturku.live.trt.com.tr/master.m3u8"), true),
+            Track("radio_trt_nagme", "TRT Nağme", "Türk sanat müziği", Uri.parse("https://radio-trtnagme.live.trt.com.tr/master.m3u8"), true),
+            Track("radio_trt_haber", "TRT Radyo Haber", "Haber", Uri.parse("https://radio-trtradyohaber.live.trt.com.tr/master.m3u8"), true),
+            Track("radio_trt_cukurova", "TRT Çukurova", "Bölgesel • Akdeniz", Uri.parse("https://radio-trtcukurova.live.trt.com.tr/master.m3u8"), true),
+            Track("radio_trt_trabzon", "TRT Trabzon", "Bölgesel • Karadeniz", Uri.parse("https://radio-trttrabzon.live.trt.com.tr/master.m3u8"), true),
+            Track("radio_trt_gap", "TRT GAP Diyarbakır", "Bölgesel • Güneydoğu", Uri.parse("https://radio-trtgap.live.trt.com.tr/master.m3u8"), true),
+            Track("radio_trt_antalya", "TRT Antalya", "Bölgesel • Akdeniz", Uri.parse("https://radio-trtantalya.live.trt.com.tr/master.m3u8"), true),
+            Track("radio_trt_erzurum", "TRT Erzurum", "Bölgesel • Doğu Anadolu", Uri.parse("https://radio-trterzurum.live.trt.com.tr/master.m3u8"), true),
+            Track("radio_power_pop", "Power Pop", "Pop • 70'ler, 80'ler, 90'lar", Uri.parse("https://listen.powerapp.com.tr/powerpop/128/chunks.m3u8"), true),
+            Track("radio_slowturk", "SlowTürk", "Slow • Romantik", Uri.parse("https://stream.radyotvonline.net/hls/play/slowturk.m3u8"), true),
+            Track("radio_alem", "Alem FM", "Türkçe pop", Uri.parse("https://turkmedya.radyotvonline.net/alemfmaac"), true),
+            Track("radio_joyturk", "JoyTürk", "Türkçe rock/pop", Uri.parse("https://playerservices.streamtheworld.com/api/livestream-redirect/JOY_TURK_SC"), true),
+            Track("radio_joyturk_mp3", "JoyTürk FM", "Türkçe müzik", Uri.parse("https://playerservices.streamtheworld.com/api/livestream-redirect/JOY_TURK_ITUNES.mp3"), true),
+            Track("radio_superfm", "Süper FM", "Pop", Uri.parse("https://playerservices.streamtheworld.com/api/livestream-redirect/SUPER_FM_SC"), true),
+            Track("radio_metro", "Metro FM", "Yabancı hitler", Uri.parse("https://playerservices.streamtheworld.com/api/livestream-redirect/METRO_FM_SC"), true),
+            Track("radio_virgin", "Virgin Radio Türkiye", "Pop • Rock", Uri.parse("https://playerservices.streamtheworld.com/api/livestream-redirect/VIRGIN_RADIO_ITUNES.mp3"), true),
+            Track("radio_kral_turk", "Kral Türk FM", "Türkçe müzik", Uri.parse("https://live.radyositesihazir.com/8032/stream"), true),
+            Track("radio_fenomen", "Radyo Fenomen", "Dance • Pop", Uri.parse("https://live.radyofenomen.com/fenomen/128/icecast.audio"), true),
+            Track("radio_sputnik", "Radyo Sputnik", "Haber • Müzik", Uri.parse("https://icecast-rian.cdnvideo.ru/voicestm"), true),
+            Track("radio_seymen", "Radyo Seymen", "Türkü • Ankara", Uri.parse("https://yayin.radyoseymen.com.tr:1070/stream"), true),
+            Track("radio_vav", "Vav Radyo", "Kültür • Maneviyat", Uri.parse("https://trkvz-radyolar.ercdn.net/radyovav/playlist.m3u8"), true),
+            Track("radio_turkuro", "TürküRadyo", "Türk halk müziği", Uri.parse("https://yayin.turkhosted.com/4591/stream"), true),
+            Track("radio_istanbul", "İstanbul FM", "Türkçe pop", Uri.parse("https://yayin.istanbulfm.com.tr/istanbulfm/playlist.m3u8"), true),
+            Track("radio_alaturka", "Radyo Alaturka", "Türk sanat müziği", Uri.parse("https://yayin.jumboserver.net:9100/stream"), true),
+            Track("radio_halk", "Halk Radyo", "Haber • Müzik", Uri.parse("https://anadolu.liderhost.com.tr:10876/;"), true),
+            Track("radio_kalp", "Kalp FM", "Slow • Nostalji", Uri.parse("https://yayin.kalpfm.com:8080/"), true)
         )
         val saved = runCatching {
             JSONArray(getSharedPreferences(RADIO_PREFS, MODE_PRIVATE).getString(RADIO_CUSTOM_KEY, "[]"))
@@ -79,7 +112,6 @@ class KugaMediaService : MediaBrowserServiceCompat() {
         }
         return stations
     }
-
     override fun onCreate() {
         super.onCreate()
         audioManager = getSystemService(AUDIO_SERVICE) as AudioManager
@@ -202,15 +234,8 @@ class KugaMediaService : MediaBrowserServiceCompat() {
 
         override fun onPlay() {
             val p = player
-            if (p != null && isPrepared) {
-                if (requestFocus()) {
-                    try {
-                        p.start()
-                        setState(PlaybackStateCompat.STATE_PLAYING)
-                    } catch (_: Exception) {
-                        if (index >= 0) playIndex(index)
-                    }
-                }
+            if (p != null && p.playbackState == Player.STATE_READY) {
+                if (requestFocus()) p.play()
             } else if (currentTrack != null && index >= 0) {
                 playIndex(index)
             } else if (queue.isNotEmpty()) {
@@ -219,7 +244,7 @@ class KugaMediaService : MediaBrowserServiceCompat() {
         }
 
         override fun onPause() {
-            try { player?.pause() } catch (_: Exception) { }
+            player?.pause()
             setState(PlaybackStateCompat.STATE_PAUSED)
         }
 
@@ -227,7 +252,7 @@ class KugaMediaService : MediaBrowserServiceCompat() {
         override fun onSkipToPrevious() = next(-1)
 
         override fun onFastForward() {
-            val position = try { player?.currentPosition?.toLong() ?: 0L } catch (_: Exception) { 0L }
+            val position = player?.currentPosition ?: 0L
             onSeekTo(position + 10000L)
         }
 
@@ -238,7 +263,7 @@ class KugaMediaService : MediaBrowserServiceCompat() {
 
         override fun onSeekTo(pos: Long) {
             try {
-                player?.seekTo(pos.coerceAtLeast(0L).coerceAtMost(Int.MAX_VALUE.toLong()).toInt())
+                player?.seekTo(pos.coerceAtLeast(0L))
                 setState(if (player?.isPlaying == true) PlaybackStateCompat.STATE_PLAYING else PlaybackStateCompat.STATE_PAUSED)
             } catch (_: Exception) { }
         }
@@ -289,30 +314,35 @@ class KugaMediaService : MediaBrowserServiceCompat() {
         )
         setState(PlaybackStateCompat.STATE_BUFFERING)
         try {
-            player = MediaPlayer().apply {
+            player = ExoPlayer.Builder(this).build().apply {
                 setAudioAttributes(
-                    AudioAttributes.Builder()
-                        .setUsage(AudioAttributes.USAGE_MEDIA)
-                        .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
-                        .build()
+                    Media3AudioAttributes.Builder()
+                        .setUsage(C.USAGE_MEDIA)
+                        .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
+                        .build(),
+                    false
                 )
-                setOnPreparedListener {
-                    isPrepared = true
-                    retryCount = 0
-                    try {
-                        it.start()
-                        setState(PlaybackStateCompat.STATE_PLAYING)
-                    } catch (_: Exception) {
+                addListener(object : Player.Listener {
+                    override fun onPlaybackStateChanged(playbackState: Int) {
+                        when (playbackState) {
+                            Player.STATE_BUFFERING -> setState(PlaybackStateCompat.STATE_BUFFERING)
+                            Player.STATE_READY -> {
+                                isPrepared = true
+                                retryCount = 0
+                                play()
+                                setState(PlaybackStateCompat.STATE_PLAYING)
+                            }
+                            Player.STATE_ENDED -> setState(PlaybackStateCompat.STATE_STOPPED)
+                        }
+                    }
+
+                    override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
+                        isPrepared = false
                         scheduleRetry(track)
                     }
-                }
-                setOnErrorListener { _, _, _ ->
-                    isPrepared = false
-                    scheduleRetry(track)
-                    true
-                }
-                setDataSource(this@KugaMediaService, track.uri)
-                prepareAsync()
+                })
+                setMediaItem(MediaItem.fromUri(track.uri))
+                prepare()
             }
         } catch (_: Exception) {
             isPrepared = false
@@ -336,7 +366,6 @@ class KugaMediaService : MediaBrowserServiceCompat() {
     }
 
     private fun releasePlayer() {
-        try { player?.reset() } catch (_: Exception) { }
         try { player?.release() } catch (_: Exception) { }
         player = null
         isPrepared = false
@@ -378,7 +407,7 @@ class KugaMediaService : MediaBrowserServiceCompat() {
 
     private fun setState(state: Int) {
         val position = try {
-            player?.currentPosition?.toLong() ?: PlaybackStateCompat.PLAYBACK_POSITION_UNKNOWN
+            player?.currentPosition ?: PlaybackStateCompat.PLAYBACK_POSITION_UNKNOWN
         } catch (_: Exception) {
             PlaybackStateCompat.PLAYBACK_POSITION_UNKNOWN
         }
