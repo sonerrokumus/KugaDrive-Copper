@@ -204,7 +204,6 @@ public class MainCarActivity extends CarActivity {
         addInfoCard("BÖLÜM HAZIR", description);
     }
 
-    @Override
     private void showPhonePage() {
         currentPage = "TELEFONU KULLAN";
         content.removeAllViews();
@@ -245,11 +244,6 @@ public class MainCarActivity extends CarActivity {
         phoneItems.setOrientation(LinearLayout.VERTICAL);
         content.addView(phoneItems);
         loadPhoneList("SON ARAMALAR");
-        if (checkSelfPermission(android.Manifest.permission.READ_CONTACTS) != PackageManager.PERMISSION_GRANTED ||
-                checkSelfPermission(android.Manifest.permission.READ_CALL_LOG) != PackageManager.PERMISSION_GRANTED) {
-            requestPermissions(new String[]{android.Manifest.permission.READ_CONTACTS,
-                    android.Manifest.permission.READ_CALL_LOG}, 88);
-        }
     }
 
     private void dialPhone(String value) {
@@ -320,12 +314,6 @@ public class MainCarActivity extends CarActivity {
             empty.setTextColor(TEXT);
             phoneItems.addView(empty);
         }
-    }
-
-    @Override
-    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
-        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
-        if (requestCode == 88) loadPhoneList(phoneListMode);
     }
 
     public void onResume() {
