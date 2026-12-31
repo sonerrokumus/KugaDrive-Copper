@@ -197,6 +197,16 @@ class KugaMediaService : MediaBrowserServiceCompat() {
         override fun onSkipToNext() = next(1)
         override fun onSkipToPrevious() = next(-1)
 
+        override fun onFastForward() {
+            val position = try { player?.currentPosition?.toLong() ?: 0L } catch (_: Exception) { 0L }
+            onSeekTo(position + 10000L)
+        }
+
+        override fun onRewind() {
+            val position = try { player?.currentPosition?.toLong() ?: 0L } catch (_: Exception) { 0L }
+            onSeekTo((position - 10000L).coerceAtLeast(0L))
+        }
+
         override fun onSeekTo(pos: Long) {
             try {
                 player?.seekTo(pos.coerceAtLeast(0L).coerceAtMost(Int.MAX_VALUE.toLong()).toInt())
