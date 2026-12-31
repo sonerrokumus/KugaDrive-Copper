@@ -64,7 +64,7 @@ class NavigationActivity : AppCompatActivity() {
             }
             setOnEditorActionListener { _, actionId, _ ->
                 if (actionId == EditorInfo.IME_ACTION_GO) {
-                    NavigationLauncher.openGoogle(this@NavigationActivity, text.toString())
+                    NavigationLauncher.openGoogle(this@NavigationActivity, destination.text.toString())
                     true
                 } else false
             }
