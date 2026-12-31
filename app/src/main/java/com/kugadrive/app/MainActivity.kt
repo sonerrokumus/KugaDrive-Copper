@@ -57,7 +57,7 @@ class MainActivity : AppCompatActivity() {
     private fun showHome() {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            setBackgroundColor(background)
+            setBackgroundColor(this@MainActivity.background)
             setPadding(dp(7), dp(6), dp(7), dp(6))
         }
 
@@ -176,7 +176,7 @@ class MainActivity : AppCompatActivity() {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
             setPadding(dp(28), dp(20), dp(28), dp(20))
-            setBackgroundColor(background)
+            setBackgroundColor(this@MainActivity.background)
         }
         val heading = TextView(this).apply {
             text = title
