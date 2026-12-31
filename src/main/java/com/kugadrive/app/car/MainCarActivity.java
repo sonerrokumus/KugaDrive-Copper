@@ -12,6 +12,7 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
+import android.util.Log;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.SurfaceHolder;
@@ -51,6 +52,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 public class MainCarActivity extends CarActivity {
+    private static final String TAG = "KugaMainCarActivity";
     private static final int BG = 0xFF111315;
     private static final int PANEL = 0xFF202326;
     private static final int PANEL_ALT = 0xFF292D30;
@@ -86,6 +88,7 @@ public class MainCarActivity extends CarActivity {
 
     @Override
     public void onCreate(@Nullable Bundle savedInstanceState) {
+        Log.i(TAG, "onCreate: Android Auto host launched MainCarActivity");
         super.onCreate(savedInstanceState);
         buildDashboard();
         browser = new MediaBrowserCompat(this,
@@ -598,6 +601,7 @@ public class MainCarActivity extends CarActivity {
     }
 
     public void onResume() {
+        Log.i(TAG, "onResume: Kuga dashboard visible");
         super.onResume();
         applyHeroImage();
     }
