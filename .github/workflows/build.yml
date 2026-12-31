@@ -2,7 +2,7 @@ name: KUGA Copper APK
 
 on:
   push:
-    branches: [main, feature/navigation-section]
+    branches: [main, feature/navigation-section, fix/remove-invalid-aa-media-launch]
   workflow_dispatch:
 
 permissions:
