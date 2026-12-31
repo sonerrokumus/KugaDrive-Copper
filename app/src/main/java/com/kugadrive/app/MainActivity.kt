@@ -307,6 +307,10 @@ class MainActivity : AppCompatActivity() {
             startActivity(Intent(this, NavigationActivity::class.java))
             return
         }
+        if (label == "YOUTUBE") {
+            startActivity(Intent(this, YouTubeActivity::class.java))
+            return
+        }
         val description = when (label) {
             "RADYO" -> "İnternet radyoları ve SYNC radyo bağlantısı bu bölümde yer alacak."
             "MEDYA" -> "Telefondaki müzikler ve oynatma kontrolleri bu bölümde yer alacak."

@@ -19,7 +19,7 @@ import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.SeekBar;
-import android.widget.TextView;
+import android.widget.TextView;\nimport android.webkit.WebChromeClient;\nimport android.webkit.WebSettings;\nimport android.webkit.WebView;\nimport android.webkit.WebViewClient;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -187,6 +187,7 @@ public class MainCarActivity extends CarActivity {
         if ("MEDYA".equals(label)) { showMediaPage("MEDYA", "folder_music"); return; }
         if ("TELEFONU KULLAN".equals(label)) { showPhonePage(); return; }
         if ("YOL TARİFİ".equals(label)) { showNavigationPage(""); return; }
+        if ("YOUTUBE".equals(label)) { showYoutubePage(); return; }
 
         content.removeAllViews();
         addHeading(label);
@@ -231,6 +232,54 @@ public class MainCarActivity extends CarActivity {
         addControl(navigatorRow, "YANDEX NAVİGASYON", v -> NavigationLauncher.openYandexNavigator(this));
 
         addInfoCard("BİLGİ", "Seçtiğin navigasyon uygulaması açılır. Gideceğin adresi uygulamanın kendi arama alanına yazabilirsin.");
+    }
+
+
+    private WebView youtubeWebView;
+
+    private void showYoutubePage() {
+        currentPage = "YOUTUBE";
+        content.removeAllViews();
+        addHeading("YOUTUBE");
+
+        TextView safety = new TextView(this);
+        safety.setText("YouTube • Video ve müzik arama  |  Video izlemeyi yalnızca araç park halindeyken kullan.");
+        safety.setTextColor(MUTED);
+        safety.setTextSize(12);
+        content.addView(safety);
+
+        LinearLayout controls = new LinearLayout(this);
+        controls.setOrientation(LinearLayout.HORIZONTAL);
+        content.addView(controls, new LinearLayout.LayoutParams(-1, 52));
+        addControl(controls, "GERİ", v -> {
+            if (youtubeWebView != null && youtubeWebView.canGoBack()) youtubeWebView.goBack();
+        });
+        addControl(controls, "YENİLE", v -> {
+            if (youtubeWebView != null) youtubeWebView.reload();
+        });
+        addControl(controls, "ANA SAYFA", v -> {
+            if (youtubeWebView != null) youtubeWebView.loadUrl("https://m.youtube.com/");
+        });
+
+        youtubeWebView = new WebView(this);
+        WebSettings settings = youtubeWebView.getSettings();
+        settings.setJavaScriptEnabled(true);
+        settings.setDomStorageEnabled(true);
+        settings.setDatabaseEnabled(true);
+        settings.setMediaPlaybackRequiresUserGesture(true);
+        settings.setLoadsImagesAutomatically(true);
+        settings.setSupportMultipleWindows(false);
+        settings.setJavaScriptCanOpenWindowsAutomatically(false);
+        settings.setAllowFileAccess(false);
+        settings.setAllowContentAccess(false);
+        settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+        android.webkit.CookieManager.getInstance().setAcceptCookie(true);
+        android.webkit.CookieManager.getInstance().setAcceptThirdPartyCookies(youtubeWebView, true);
+        youtubeWebView.setWebViewClient(new WebViewClient());
+        youtubeWebView.setWebChromeClient(new WebChromeClient());
+        youtubeWebView.setBackgroundColor(BG);
+        content.addView(youtubeWebView, new LinearLayout.LayoutParams(-1, 0, 1f));
+        youtubeWebView.loadUrl("https://m.youtube.com/");
     }
 
     private void showPhonePage() {
@@ -686,6 +735,12 @@ public class MainCarActivity extends CarActivity {
 
     @Override public void onDestroy() {
         mediaHandler.removeCallbacks(playerRefresh);
+        if (youtubeWebView != null) {
+            youtubeWebView.stopLoading();
+            youtubeWebView.loadUrl("about:blank");
+            youtubeWebView.destroy();
+            youtubeWebView = null;
+        }
         if (browser != null) {
             try { browser.disconnect(); } catch (Exception ignored) { }
         }

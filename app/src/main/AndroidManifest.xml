@@ -5,6 +5,7 @@
         <package android:name="com.google.android.apps.maps" />
         <package android:name="ru.yandex.yandexmaps" />
         <package android:name="ru.yandex.yandexnavi" />
+        <package android:name="com.google.android.youtube" />
     </queries>
 
     <uses-permission android:name="android.permission.INTERNET" />
@@ -58,6 +59,11 @@
 
         <activity
             android:name=".NavigationActivity"
+            android:exported="false"
+            android:screenOrientation="landscape" />
+
+        <activity
+            android:name=".YouTubeActivity"
             android:exported="false"
             android:screenOrientation="landscape" />
 
