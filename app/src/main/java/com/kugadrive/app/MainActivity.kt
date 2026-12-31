@@ -41,7 +41,7 @@ class MainActivity : AppCompatActivity() {
     private fun basePage(): LinearLayout {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(background)
+            setBackgroundColor(this@MainActivity.background)
         }
         page = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -88,7 +88,7 @@ class MainActivity : AppCompatActivity() {
             val button = Button(this).apply {
                 text = label
                 textSize = 10f
-                setTextColor(text)
+                setTextColor(this@MainActivity.text)
                 setBackgroundColor(panel)
                 setOnClickListener { showSection(label, "Bu konum kısayolunun adres ve navigasyon bağlantısı sonraki aşamada eklenecek.") }
             }
