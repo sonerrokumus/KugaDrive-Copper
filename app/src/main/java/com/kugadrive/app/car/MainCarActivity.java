@@ -4,12 +4,16 @@ import android.content.ComponentName;
 import android.graphics.Typeface;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.SystemClock;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.ImageView;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
+import android.widget.SeekBar;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
@@ -17,6 +21,7 @@ import androidx.annotation.Nullable;
 
 import android.support.v4.media.MediaBrowserCompat;
 import android.support.v4.media.MediaDescriptionCompat;
+import android.support.v4.media.MediaMetadataCompat;
 import android.support.v4.media.session.MediaControllerCompat;
 import android.support.v4.media.session.PlaybackStateCompat;
 
@@ -40,6 +45,20 @@ public class MainCarActivity extends CarActivity {
     private String selectedFolder = "kuga_root";
     private String currentPage = "ANA SAYFA";
     private ImageView heroImage;
+    private ImageView playerArt;
+    private TextView playerTitle;
+    private TextView playerArtist;
+    private TextView playerStatus;
+    private TextView playerPlay;
+    private SeekBar playerSeek;
+    private boolean userSeeking = false;
+    private final Handler mediaHandler = new Handler(Looper.getMainLooper());
+    private final Runnable playerRefresh = new Runnable() {
+        @Override public void run() {
+            updatePlayerUi();
+            mediaHandler.postDelayed(this, 750L);
+        }
+    };
 
     @Override
     public void onCreate(@Nullable Bundle savedInstanceState) {
@@ -51,6 +70,7 @@ public class MainCarActivity extends CarActivity {
                     @Override public void onConnected() {
                         try {
                             controller = new MediaControllerCompat(MainCarActivity.this, browser.getSessionToken());
+                            updatePlayerUi();
                             if ("RADYO".equals(currentPage)) showFolder("folder_radio");
                             else if ("MEDYA".equals(currentPage)) showFolder("folder_music");
                         } catch (Exception ignored) { }
@@ -294,24 +314,122 @@ public class MainCarActivity extends CarActivity {
         currentPage = title;
         content.removeAllViews();
         addHeading(title);
-        LinearLayout controls = new LinearLayout(this);
-        controls.setOrientation(LinearLayout.HORIZONTAL);
-        controls.setBackgroundColor(PANEL);
-        controls.setPadding(8, 8, 8, 8);
-        addControl(controls, "RADYO", v -> openPage("RADYO"));
-        addControl(controls, "MÜZİK", v -> openPage("MEDYA"));
-        addControl(controls, "▶ / ❚❚", v -> togglePlayback());
-        content.addView(controls);
+
+        LinearLayout playerCard = new LinearLayout(this);
+        playerCard.setOrientation(LinearLayout.HORIZONTAL);
+        playerCard.setGravity(Gravity.CENTER_VERTICAL);
+        playerCard.setBackgroundColor(PANEL);
+        playerCard.setPadding(12, 10, 12, 10);
+
+        playerArt = new ImageView(this);
+        playerArt.setImageResource(android.R.drawable.ic_media_play);
+        playerArt.setColorFilter(COPPER);
+        playerArt.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        playerArt.setBackgroundColor(PANEL_ALT);
+        LinearLayout.LayoutParams artParams = new LinearLayout.LayoutParams(116, 116);
+        artParams.rightMargin = 14;
+        playerCard.addView(playerArt, artParams);
+
+        LinearLayout details = new LinearLayout(this);
+        details.setOrientation(LinearLayout.VERTICAL);
+        details.setGravity(Gravity.CENTER_VERTICAL);
+        playerTitle = new TextView(this);
+        playerTitle.setText("Henüz parça seçilmedi");
+        playerTitle.setTextColor(TEXT);
+        playerTitle.setTextSize(18);
+        playerTitle.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        details.addView(playerTitle);
+
+        playerArtist = new TextView(this);
+        playerArtist.setText("Müzik listesinden bir parça seç");
+        playerArtist.setTextColor(MUTED);
+        playerArtist.setTextSize(13);
+        details.addView(playerArtist);
+
+        playerStatus = new TextView(this);
+        playerStatus.setText("KUGA COPPER PLAYER");
+        playerStatus.setTextColor(COPPER);
+        playerStatus.setTextSize(10);
+        playerStatus.setPadding(0, 5, 0, 0);
+        details.addView(playerStatus);
+
+        playerSeek = new SeekBar(this);
+        playerSeek.setMax(100);
+        playerSeek.setProgressTintList(android.content.res.ColorStateList.valueOf(COPPER));
+        playerSeek.setThumbTintList(android.content.res.ColorStateList.valueOf(COPPER));
+        playerSeek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) { }
+            @Override public void onStartTrackingTouch(SeekBar seekBar) { userSeeking = true; }
+            @Override public void onStopTrackingTouch(SeekBar seekBar) {
+                userSeeking = false;
+                if (controller != null) controller.getTransportControls().seekTo(seekBar.getProgress() * 1000L);
+            }
+        });
+        details.addView(playerSeek);
+
+        LinearLayout transport = new LinearLayout(this);
+        transport.setOrientation(LinearLayout.HORIZONTAL);
+        addControl(transport, "|◀", v -> { if (controller != null) controller.getTransportControls().skipToPrevious(); });
+        addControl(transport, "◀◀", v -> { if (controller != null) controller.getTransportControls().rewind(); });
+        playerPlay = new TextView(this);
+        playerPlay.setText("▶");
+        playerPlay.setTextColor(BG);
+        playerPlay.setTextSize(18);
+        playerPlay.setGravity(Gravity.CENTER);
+        playerPlay.setBackgroundColor(COPPER);
+        playerPlay.setOnClickListener(v -> togglePlayback());
+        transport.addView(playerPlay, new LinearLayout.LayoutParams(0, 44, 1.2f));
+        addControl(transport, "▶▶", v -> { if (controller != null) controller.getTransportControls().fastForward(); });
+        addControl(transport, "▶|", v -> { if (controller != null) controller.getTransportControls().skipToNext(); });
+        details.addView(transport);
+        playerCard.addView(details, new LinearLayout.LayoutParams(0, -1, 1f));
+        content.addView(playerCard, new LinearLayout.LayoutParams(-1, -2));
+
         TextView label = new TextView(this);
-        label.setText("İÇERİKLER");
-        label.setTextColor(MUTED);
-        label.setTextSize(14);
-        label.setPadding(0, 20, 0, 8);
+        label.setText("MÜZİK ARŞİVİ");
+        label.setTextColor(COPPER);
+        label.setTextSize(13);
+        label.setPadding(0, 12, 0, 6);
         content.addView(label);
         items = new LinearLayout(this);
         items.setOrientation(LinearLayout.VERTICAL);
         content.addView(items);
         showFolder(folderId);
+        updatePlayerUi();
+        mediaHandler.removeCallbacks(playerRefresh);
+        mediaHandler.post(playerRefresh);
+    }
+
+    private void updatePlayerUi() {
+        if (controller == null || playerTitle == null) return;
+        MediaMetadataCompat metadata = controller.getMetadata();
+        if (metadata != null) {
+            CharSequence title = metadata.getText(MediaMetadataCompat.METADATA_KEY_TITLE);
+            CharSequence artist = metadata.getText(MediaMetadataCompat.METADATA_KEY_ARTIST);
+            playerTitle.setText(title == null ? "Bilinmeyen parça" : title);
+            playerArtist.setText(artist == null ? "Bilinmeyen sanatçı" : artist);
+            String art = metadata.getString(MediaMetadataCompat.METADATA_KEY_ALBUM_ART_URI);
+            if (art == null) art = metadata.getString(MediaMetadataCompat.METADATA_KEY_ART_URI);
+            if (art != null && playerArt != null) {
+                try { playerArt.setColorFilter(null); playerArt.setImageURI(Uri.parse(art)); }
+                catch (Exception ignored) { }
+            }
+            long duration = metadata.getLong(MediaMetadataCompat.METADATA_KEY_DURATION);
+            if (playerSeek != null && duration > 0) playerSeek.setMax((int) Math.min(Integer.MAX_VALUE, duration / 1000L));
+        }
+        PlaybackStateCompat state = controller.getPlaybackState();
+        boolean playing = state != null && state.getState() == PlaybackStateCompat.STATE_PLAYING;
+        playerPlay.setText(playing ? "❚❚" : "▶");
+        if (playerStatus != null) {
+            playerStatus.setText(playing ? "ŞİMDİ ÇALIYOR" :
+                    state != null && state.getState() == PlaybackStateCompat.STATE_BUFFERING ? "YÜKLENİYOR" : "KUGA COPPER PLAYER");
+        }
+        if (state != null && playerSeek != null && !userSeeking) {
+            long position = state.getPosition();
+            if (playing && state.getLastPositionUpdateTime() > 0)
+                position += Math.max(0L, SystemClock.elapsedRealtime() - state.getLastPositionUpdateTime());
+            playerSeek.setProgress((int) Math.min(Integer.MAX_VALUE, Math.max(0L, position / 1000L)));
+        }
     }
 
     private void addHeading(String title) {
@@ -363,15 +481,31 @@ public class MainCarActivity extends CarActivity {
                 items.removeAllViews();
                 for (MediaBrowserCompat.MediaItem child : children) {
                     MediaDescriptionCompat description = child.getDescription();
-                    Button button = new Button(MainCarActivity.this);
-                    button.setText(description.getTitle() == null ? "Medya" : description.getTitle().toString());
-                    button.setAllCaps(false);
-                    button.setOnClickListener(v -> {
+                    LinearLayout row = new LinearLayout(MainCarActivity.this);
+                    row.setOrientation(LinearLayout.VERTICAL);
+                    row.setBackgroundColor(PANEL);
+                    row.setPadding(14, 9, 12, 9);
+                    TextView title = new TextView(MainCarActivity.this);
+                    title.setText(description.getTitle() == null ? "Medya" : description.getTitle().toString());
+                    title.setTextColor(TEXT);
+                    title.setTextSize(15);
+                    title.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+                    row.addView(title);
+                    if (description.getSubtitle() != null) {
+                        TextView subtitle = new TextView(MainCarActivity.this);
+                        subtitle.setText(description.getSubtitle());
+                        subtitle.setTextColor(MUTED);
+                        subtitle.setTextSize(12);
+                        row.addView(subtitle);
+                    }
+                    row.setOnClickListener(v -> {
                         if (child.isBrowsable()) showFolder(child.getMediaId());
                         else if (controller != null) controller.getTransportControls()
                                 .playFromMediaId(child.getMediaId(), null);
                     });
-                    items.addView(button, new LinearLayout.LayoutParams(-1, 58));
+                    LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(-1, -2);
+                    rowParams.bottomMargin = 6;
+                    items.addView(row, rowParams);
                 }
                 if (children.isEmpty()) showMessage("Bu bölümde içerik bulunamadı");
             }
@@ -398,6 +532,7 @@ public class MainCarActivity extends CarActivity {
     }
 
     @Override public void onDestroy() {
+        mediaHandler.removeCallbacks(playerRefresh);
         if (browser != null) {
             try { browser.disconnect(); } catch (Exception ignored) { }
         }
