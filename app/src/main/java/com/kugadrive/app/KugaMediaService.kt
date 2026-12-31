@@ -96,6 +96,8 @@ class KugaMediaService : MediaBrowserServiceCompat() {
     }
 
     override fun onDestroy() {
+        retryTask?.let { retryHandler.removeCallbacks(it) }
+        retryTask = null
         releasePlayer()
         session.release()
         super.onDestroy()
