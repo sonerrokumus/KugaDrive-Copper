@@ -5,6 +5,7 @@ import android.graphics.Typeface;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.view.View;
+import android.widget.ImageView;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -64,7 +65,7 @@ public class MainCarActivity extends CarActivity {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(BG);
-        root.setPadding(18, 14, 18, 12);
+        root.setPadding(12, 8, 12, 8);
 
         LinearLayout main = new LinearLayout(this);
         main.setOrientation(LinearLayout.HORIZONTAL);
@@ -80,10 +81,10 @@ public class MainCarActivity extends CarActivity {
         TextView brand = new TextView(this);
         brand.setText("KUGA\nCOPPER EDITION");
         brand.setTextColor(COPPER);
-        brand.setTextSize(19);
+        brand.setTextSize(15);
         brand.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
         brand.setGravity(Gravity.CENTER);
-        brand.setPadding(6, 10, 6, 18);
+        brand.setPadding(4, 6, 4, 10);
         nav.addView(brand);
         addNav(nav, "ANA SAYFA");
         addNav(nav, "YOUTUBE");
@@ -96,13 +97,13 @@ public class MainCarActivity extends CarActivity {
         addNav(nav, "ARAÇ UYGULAMALARI");
         addNav(nav, "AYARLAR");
         navScroll.addView(nav);
-        main.addView(navScroll, new LinearLayout.LayoutParams(238, -1));
+        main.addView(navScroll, new LinearLayout.LayoutParams(184, -1));
 
         ScrollView pageScroll = new ScrollView(this);
         pageScroll.setFillViewport(true);
         content = new LinearLayout(this);
         content.setOrientation(LinearLayout.VERTICAL);
-        content.setPadding(24, 8, 8, 12);
+        content.setPadding(14, 4, 6, 8);
         pageScroll.addView(content);
         main.addView(pageScroll, new LinearLayout.LayoutParams(0, -1, 1f));
 
@@ -114,7 +115,7 @@ public class MainCarActivity extends CarActivity {
         addShortcut(shortcuts, "İŞ");
         addShortcut(shortcuts, "BENZİNLİK");
         addShortcut(shortcuts, "OTOPARK");
-        root.addView(shortcuts, new LinearLayout.LayoutParams(-1, 58));
+        root.addView(shortcuts, new LinearLayout.LayoutParams(-1, 48));
 
         setContentView(root);
         showHome();
@@ -123,11 +124,11 @@ public class MainCarActivity extends CarActivity {
     private void addNav(LinearLayout nav, String label) {
         TextView item = new TextView(this);
         item.setText(label);
-        item.setTextSize(14);
+        item.setTextSize(11);
         item.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
         item.setTextColor(MUTED);
         item.setGravity(Gravity.CENTER_VERTICAL);
-        item.setPadding(12, 15, 10, 15);
+        item.setPadding(8, 9, 6, 9);
         item.setBackgroundColor(0xFF191C1F);
         item.setOnClickListener(v -> openPage(label));
         nav.addView(item, new LinearLayout.LayoutParams(-1, -2));
@@ -138,7 +139,7 @@ public class MainCarActivity extends CarActivity {
         button.setText(label);
         button.setTextSize(12);
         button.setOnClickListener(v -> openShortcut(label));
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, 52, 1f);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, 42, 1f);
         lp.setMargins(5, 0, 5, 0);
         row.addView(button, lp);
     }
@@ -193,14 +194,25 @@ public class MainCarActivity extends CarActivity {
         TextView subtitle = new TextView(this);
         subtitle.setText("KUGA COPPER EDITION");
         subtitle.setTextColor(COPPER);
-        subtitle.setTextSize(17);
+        subtitle.setTextSize(15);
         content.addView(subtitle);
+
+        ImageView hero = new ImageView(this);
+        hero.setImageResource(com.kugadrive.app.R.drawable.kuga_copper_hero);
+        hero.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        hero.setAdjustViewBounds(true);
+        hero.setContentDescription("Ford Kuga Copper Edition - tam araç görünümü");
+        LinearLayout.LayoutParams heroParams = new LinearLayout.LayoutParams(-1, 0);
+        heroParams.height = (int) (190 * getResources().getDisplayMetrics().density);
+        heroParams.topMargin = (int) (4 * getResources().getDisplayMetrics().density);
+        heroParams.bottomMargin = (int) (4 * getResources().getDisplayMetrics().density);
+        content.addView(hero, heroParams);
 
         TextView section = new TextView(this);
         section.setText("HIZLI ERİŞİM");
         section.setTextColor(MUTED);
         section.setTextSize(14);
-        section.setPadding(0, 22, 0, 10);
+        section.setPadding(0, 8, 0, 4);
         content.addView(section);
 
         LinearLayout row1 = new LinearLayout(this);
@@ -233,20 +245,20 @@ public class MainCarActivity extends CarActivity {
         card.setOrientation(LinearLayout.VERTICAL);
         card.setGravity(Gravity.CENTER_VERTICAL);
         card.setBackgroundColor(PANEL);
-        card.setPadding(16, 10, 12, 10);
+        card.setPadding(10, 6, 8, 6);
         TextView heading = new TextView(this);
         heading.setText(title);
         heading.setTextColor(COPPER);
-        heading.setTextSize(15);
+        heading.setTextSize(12);
         heading.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
         card.addView(heading);
         TextView detail = new TextView(this);
         detail.setText(subtitle);
         detail.setTextColor(MUTED);
-        detail.setTextSize(12);
+        detail.setTextSize(10);
         card.addView(detail);
         card.setOnClickListener(v -> openPage(title));
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, 82, 1f);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, 62, 1f);
         lp.setMargins(0, 5, 10, 5);
         row.addView(card, lp);
     }
