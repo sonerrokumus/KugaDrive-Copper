@@ -15,6 +15,8 @@ import android.media.MediaPlayer
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.provider.MediaStore
 import android.support.v4.media.MediaBrowserCompat
 import android.support.v4.media.MediaDescriptionCompat
@@ -25,6 +27,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import androidx.media.MediaBrowserServiceCompat
+import org.json.JSONArray
 
 /**
  * Android Auto MEDIA uygulaması.
@@ -49,15 +52,33 @@ class KugaMediaService : MediaBrowserServiceCompat() {
     private var index = -1
     private var focusRequest: AudioFocusRequest? = null
     private var currentTrack: Track? = null
+    private var isPrepared = false
+    private var retryCount = 0
+    private val retryHandler = Handler(Looper.getMainLooper())
+    private var retryTask: Runnable? = null
 
-    private val radioStations = listOf(
-        Track("radio_trt_fm", "TRT FM", "Canlı radyo", Uri.parse("https://radio-trtfm.live.trt.com.tr/master.m3u8"), true),
-        Track("radio_1", "TRT Radyo 1", "Canlı radyo", Uri.parse("https://radio-trtradyo1.live.trt.com.tr/master.m3u8"), true),
-        Track("radio_3", "TRT Radyo 3", "Canlı radyo", Uri.parse("https://radio-trtradyo3.live.trt.com.tr/master.m3u8"), true),
-        Track("radio_nagme", "TRT Nağme", "Canlı radyo", Uri.parse("https://radio-trtnagme.live.trt.com.tr/master.m3u8"), true),
-        Track("radio_turku", "TRT Türkü", "Canlı radyo", Uri.parse("https://radio-trtturku.live.trt.com.tr/master.m3u8"), true),
-        Track("radio_haber", "TRT Radyo Haber", "Canlı radyo", Uri.parse("https://radio-trtradyohaber.live.trt.com.tr/master.m3u8"), true)
-    )
+    private fun loadRadioStations(): List<Track> {
+        val stations = mutableListOf(
+            Track("radio_power_turk", "Power Türk", "Canlı yayın • Pop", Uri.parse("https://live.powerapp.com.tr/powerturk/abr/playlist.m3u8"), true),
+            Track("radio_kral_fm", "Kral FM", "Canlı yayın • Türkçe müzik", Uri.parse("https://dygedge2.radyotvonline.net/kralfm/playlist.m3u8"), true),
+            Track("radio_trt_fm", "TRT FM", "Canlı yayın • TRT Radyo", Uri.parse("https://radio-trtfm.live.trt.com.tr/master.m3u8"), true)
+        )
+        val saved = runCatching {
+            JSONArray(getSharedPreferences(RADIO_PREFS, MODE_PRIVATE).getString(RADIO_CUSTOM_KEY, "[]"))
+        }.getOrNull() ?: return stations
+        for (i in 0 until saved.length()) {
+            val item = saved.optJSONObject(i) ?: continue
+            val id = item.optString("id")
+            val name = item.optString("name").trim()
+            val url = item.optString("url").trim()
+            val uri = runCatching { Uri.parse(url) }.getOrNull() ?: continue
+            if (!id.startsWith("radio_custom_") || name.isEmpty() ||
+                (uri.scheme != "https" && uri.scheme != "http") || uri.host.isNullOrBlank()
+            ) continue
+            stations.add(Track(id, name, "Kullanıcı yayını", uri, true))
+        }
+        return stations
+    }
 
     override fun onCreate() {
         super.onCreate()
@@ -95,7 +116,7 @@ class KugaMediaService : MediaBrowserServiceCompat() {
                 )
                 result.sendResult(items.toMutableList())
             }
-            RADIO_FOLDER -> result.sendResult(radioStations.map { playable(it) }.toMutableList())
+            RADIO_FOLDER -> result.sendResult(loadRadioStations().map { playable(it) }.toMutableList())
             MUSIC_FOLDER -> {
                 result.detach()
                 Thread {
@@ -165,7 +186,7 @@ class KugaMediaService : MediaBrowserServiceCompat() {
         override fun onPlayFromMediaId(mediaId: String, extras: Bundle?) {
             when {
                 mediaId.startsWith("radio_") -> {
-                    queue = radioStations
+                    queue = loadRadioStations()
                     val i = queue.indexOfFirst { it.id == mediaId }
                     if (i >= 0) playIndex(i)
                 }
@@ -179,11 +200,17 @@ class KugaMediaService : MediaBrowserServiceCompat() {
 
         override fun onPlay() {
             val p = player
-            if (p != null) {
+            if (p != null && isPrepared) {
                 if (requestFocus()) {
-                    p.start()
-                    setState(PlaybackStateCompat.STATE_PLAYING)
+                    try {
+                        p.start()
+                        setState(PlaybackStateCompat.STATE_PLAYING)
+                    } catch (_: Exception) {
+                        if (index >= 0) playIndex(index)
+                    }
                 }
+            } else if (currentTrack != null && index >= 0) {
+                playIndex(index)
             } else if (queue.isNotEmpty()) {
                 playIndex(if (index >= 0) index else 0)
             }
@@ -215,6 +242,9 @@ class KugaMediaService : MediaBrowserServiceCompat() {
         }
 
         override fun onStop() {
+            retryTask?.let { retryHandler.removeCallbacks(it) }
+            retryTask = null
+            retryCount = 0
             releasePlayer()
             currentTrack = null
             setState(PlaybackStateCompat.STATE_STOPPED)
@@ -232,9 +262,18 @@ class KugaMediaService : MediaBrowserServiceCompat() {
         val track = queue.getOrNull(i) ?: return
         index = i
         currentTrack = track
-        releasePlayer()
-        if (!requestFocus()) return
+        retryCount = 0
+        retryTask?.let { retryHandler.removeCallbacks(it) }
+        retryTask = null
+        startTrack(track)
+    }
 
+    private fun startTrack(track: Track) {
+        releasePlayer()
+        if (!requestFocus()) {
+            setState(PlaybackStateCompat.STATE_ERROR)
+            return
+        }
         session.setMetadata(
             MediaMetadataCompat.Builder()
                 .putString(MediaMetadataCompat.METADATA_KEY_MEDIA_ID, track.id)
@@ -247,7 +286,6 @@ class KugaMediaService : MediaBrowserServiceCompat() {
                 .build()
         )
         setState(PlaybackStateCompat.STATE_BUFFERING)
-
         try {
             player = MediaPlayer().apply {
                 setAudioAttributes(
@@ -257,25 +295,49 @@ class KugaMediaService : MediaBrowserServiceCompat() {
                         .build()
                 )
                 setOnPreparedListener {
-                    it.start()
-                    setState(PlaybackStateCompat.STATE_PLAYING)
+                    isPrepared = true
+                    retryCount = 0
+                    try {
+                        it.start()
+                        setState(PlaybackStateCompat.STATE_PLAYING)
+                    } catch (_: Exception) {
+                        scheduleRetry(track)
+                    }
                 }
                 setOnErrorListener { _, _, _ ->
-                    setState(PlaybackStateCompat.STATE_ERROR)
+                    isPrepared = false
+                    scheduleRetry(track)
                     true
                 }
                 setDataSource(this@KugaMediaService, track.uri)
                 prepareAsync()
             }
         } catch (_: Exception) {
-            setState(PlaybackStateCompat.STATE_ERROR)
+            isPrepared = false
+            scheduleRetry(track)
         }
+    }
+
+    private fun scheduleRetry(track: Track) {
+        if (currentTrack?.id != track.id) return
+        if (retryCount >= MAX_RADIO_RETRIES) {
+            setState(PlaybackStateCompat.STATE_ERROR)
+            return
+        }
+        retryCount++
+        setState(PlaybackStateCompat.STATE_BUFFERING)
+        val task = Runnable {
+            if (currentTrack?.id == track.id) startTrack(track)
+        }
+        retryTask = task
+        retryHandler.postDelayed(task, retryCount * 2000L)
     }
 
     private fun releasePlayer() {
         try { player?.reset() } catch (_: Exception) { }
         try { player?.release() } catch (_: Exception) { }
         player = null
+        isPrepared = false
         focusRequest?.let {
             if (Build.VERSION.SDK_INT >= 26) audioManager.abandonAudioFocusRequest(it)
         }
@@ -284,6 +346,7 @@ class KugaMediaService : MediaBrowserServiceCompat() {
 
     private fun requestFocus(): Boolean {
         if (Build.VERSION.SDK_INT >= 26) {
+            if (focusRequest != null) return true
             val req = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
                 .setAudioAttributes(
                     AudioAttributes.Builder()
@@ -299,8 +362,9 @@ class KugaMediaService : MediaBrowserServiceCompat() {
                     }
                 }
                 .build()
-            focusRequest = req
-            return audioManager.requestAudioFocus(req) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED
+            val granted = audioManager.requestAudioFocus(req) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED
+            if (granted) focusRequest = req
+            return granted
         }
         @Suppress("DEPRECATION")
         return audioManager.requestAudioFocus(
@@ -334,7 +398,8 @@ class KugaMediaService : MediaBrowserServiceCompat() {
                     this, NOTIF_ID, notification(),
                     ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK
                 )
-            } else if (state == PlaybackStateCompat.STATE_PAUSED) {
+            } else if (state == PlaybackStateCompat.STATE_PAUSED ||
+                state == PlaybackStateCompat.STATE_ERROR || state == PlaybackStateCompat.STATE_STOPPED) {
                 ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_DETACH)
             }
         } catch (_: Exception) { }
@@ -354,6 +419,9 @@ class KugaMediaService : MediaBrowserServiceCompat() {
         .build()
 
     companion object {
+        const val RADIO_PREFS = "kuga_radio"
+        const val RADIO_CUSTOM_KEY = "custom_stations"
+        private const val MAX_RADIO_RETRIES = 3
         private const val ROOT = "kuga_root"
         private const val RADIO_FOLDER = "folder_radio"
         private const val MUSIC_FOLDER = "folder_music"
