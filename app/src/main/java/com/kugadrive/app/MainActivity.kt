@@ -8,6 +8,7 @@ import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
 import android.graphics.drawable.Drawable
+import android.net.Uri
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
@@ -19,6 +20,7 @@ import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
+import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -34,6 +36,8 @@ class MainActivity : AppCompatActivity() {
     private val clockHandler = Handler(Looper.getMainLooper())
     private var clockText: TextView? = null
     private var greetingText: TextView? = null
+    private var heroImageView: ImageView? = null
+    private val heroImageRequestCode = 4107
     private val clockUpdater = object : Runnable {
         override fun run() {
             val now = Date()
@@ -151,12 +155,28 @@ class MainActivity : AppCompatActivity() {
         val heroFrame = FrameLayout(this).apply {
             setPadding(dp(2), dp(1), dp(2), dp(1))
         }
-        val hero = ImageView(this).apply {
-            setImageResource(R.drawable.kuga_copper_hero)
+        heroImageView = ImageView(this).apply {
+            val savedImage = getSharedPreferences("kuga_dashboard", MODE_PRIVATE)
+                .getString("hero_image_uri", null)
+            if (savedImage != null) {
+                try {
+                    setImageURI(Uri.parse(savedImage))
+                    if (drawable == null) setImageResource(R.drawable.kuga_copper_hero)
+                } catch (_: Exception) {
+                    setImageResource(R.drawable.kuga_copper_hero)
+                }
+            } else {
+                setImageResource(R.drawable.kuga_copper_hero)
+            }
             scaleType = ImageView.ScaleType.CENTER_CROP
             adjustViewBounds = false
-            contentDescription = "Ford Kuga Copper Edition - aracın tamamı"
+            contentDescription = "Fotoğrafı değiştirmek için uzun basın"
+            setOnLongClickListener {
+                openHeroImagePicker()
+                true
+            }
         }
+        val hero = heroImageView!!
         heroFrame.addView(hero, FrameLayout.LayoutParams(-1, -1))
 
         // Görselin sol üstünde zamana göre selamlama.
@@ -231,6 +251,34 @@ class MainActivity : AppCompatActivity() {
         root.addView(content, LinearLayout.LayoutParams(0, -1, 1f))
 
         setContentView(root)
+    }
+
+    private fun openHeroImagePicker() {
+        val picker = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "image/*"
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
+        }
+        startActivityForResult(picker, heroImageRequestCode)
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode != heroImageRequestCode || resultCode != RESULT_OK) return
+        val resultData = data ?: return
+        val uri = resultData.data ?: return
+        try {
+            val readFlag = resultData.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION
+            contentResolver.takePersistableUriPermission(uri, readFlag)
+            getSharedPreferences("kuga_dashboard", MODE_PRIVATE).edit()
+                .putString("hero_image_uri", uri.toString())
+                .apply()
+            heroImageView?.setImageURI(uri)
+            Toast.makeText(this, "Kuga ana ekran fotoğrafı güncellendi", Toast.LENGTH_SHORT).show()
+        } catch (error: Exception) {
+            Toast.makeText(this, "Fotoğraf kaydedilemedi: ${error.localizedMessage}", Toast.LENGTH_LONG).show()
+        }
     }
 
     override fun onDestroy() {
