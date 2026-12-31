@@ -68,7 +68,7 @@ class PhoneActivity : AppCompatActivity() {
         right.addView(label("TELEFON", 22f, copper), LinearLayout.LayoutParams(-1, dp(38)))
         number = EditText(this).apply {
             hint = "Telefon numarası"; setHintTextColor(muted); setTextColor(white); textSize = 21f
-            singleLine = true; inputType = android.text.InputType.TYPE_CLASS_PHONE
+            isSingleLine = true; inputType = android.text.InputType.TYPE_CLASS_PHONE
             background = card(); setPadding(dp(12), dp(6), dp(12), dp(6))
         }
         right.addView(number, LinearLayout.LayoutParams(-1, dp(48)))
