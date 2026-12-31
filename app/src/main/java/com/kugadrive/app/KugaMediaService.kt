@@ -136,13 +136,23 @@ class KugaMediaService : MediaBrowserServiceCompat() {
     }
 
     override fun onGetRoot(clientPackageName: String, clientUid: Int, rootHints: Bundle?): BrowserRoot =
-        BrowserRoot(ROOT, null)
+        BrowserRoot(if (clientPackageName == GEARHEAD_PACKAGE) AA_ROOT else ROOT, null)
 
     override fun onLoadChildren(
         parentId: String,
         result: Result<MutableList<MediaBrowserCompat.MediaItem>>
     ) {
         when (parentId) {
+            AA_ROOT -> {
+                // Mola/Fermata gibi: Android Auto medya listesindeki ilk öğe,
+                // özel araç ekranı arayüzünü başlatan bir eylemdir.
+                val items = listOf(
+                    playableAction(OPEN_UI_ID, "KUGA COPPER ANA EKRAN", "KugaDrive araç arayüzünü aç"),
+                    folder(RADIO_FOLDER, "Radyo", "Canlı radyo istasyonları"),
+                    folder(MUSIC_FOLDER, "Müzik Arşivim", "Telefona kayıtlı müzikler")
+                )
+                result.sendResult(items.toMutableList())
+            }
             ROOT -> {
                 val items = listOf(
                     folder(RADIO_FOLDER, "Radyo", "Canlı radyo istasyonları"),
@@ -182,6 +192,27 @@ class KugaMediaService : MediaBrowserServiceCompat() {
         return MediaBrowserCompat.MediaItem(d, MediaBrowserCompat.MediaItem.FLAG_PLAYABLE)
     }
 
+    private fun playableAction(id: String, title: String, subtitle: String): MediaBrowserCompat.MediaItem {
+        val description = MediaDescriptionCompat.Builder()
+            .setMediaId(id)
+            .setTitle(title)
+            .setSubtitle(subtitle)
+            .build()
+        return MediaBrowserCompat.MediaItem(description, MediaBrowserCompat.MediaItem.FLAG_PLAYABLE)
+    }
+
+    override fun onLoadItem(itemId: String, result: Result<MediaBrowserCompat.MediaItem>) {
+        if (itemId == OPEN_UI_ID) {
+            result.sendResult(playableAction(
+                OPEN_UI_ID,
+                "KUGA COPPER ANA EKRAN",
+                "KugaDrive araç arayüzünü aç"
+            ))
+        } else {
+            result.sendResult(null)
+        }
+    }
+
     private fun loadTracks(): List<Track> {
         val perm = if (Build.VERSION.SDK_INT >= 33) Manifest.permission.READ_MEDIA_AUDIO
         else Manifest.permission.READ_EXTERNAL_STORAGE
@@ -219,6 +250,16 @@ class KugaMediaService : MediaBrowserServiceCompat() {
     private val callback = object : MediaSessionCompat.Callback() {
         override fun onPlayFromMediaId(mediaId: String, extras: Bundle?) {
             when {
+                mediaId == OPEN_UI_ID -> {
+                    setState(PlaybackStateCompat.STATE_CONNECTING)
+                    KugaProjectionLauncher.open(this@KugaMediaService) { result ->
+                        when (result) {
+                            KugaProjectionLauncher.Result.STARTED -> setState(PlaybackStateCompat.STATE_PAUSED)
+                            KugaProjectionLauncher.Result.REJECTED,
+                            KugaProjectionLauncher.Result.FAILED -> setState(PlaybackStateCompat.STATE_ERROR)
+                        }
+                    }
+                }
                 mediaId.startsWith("radio_") -> {
                     queue = loadRadioStations()
                     val i = queue.indexOfFirst { it.id == mediaId }
@@ -454,6 +495,9 @@ class KugaMediaService : MediaBrowserServiceCompat() {
         const val RADIO_CUSTOM_KEY = "custom_stations"
         private const val MAX_RADIO_RETRIES = 3
         private const val ROOT = "kuga_root"
+        private const val AA_ROOT = "kuga_aa_root"
+        private const val OPEN_UI_ID = "kuga_open_ui"
+        private const val GEARHEAD_PACKAGE = "com.google.android.projection.gearhead"
         private const val RADIO_FOLDER = "folder_radio"
         private const val MUSIC_FOLDER = "folder_music"
         private const val CHANNEL = "kuga_copper_media"
