@@ -57,34 +57,12 @@
             </intent-filter>
         </activity>
 
-        <activity
-            android:name=".PhoneActivity"
-            android:exported="false"
-            android:screenOrientation="landscape" />
-
-        <activity
-            android:name=".MediaActivity"
-            android:exported="false"
-            android:screenOrientation="landscape" />
-
-        <activity
-            android:name=".RadioActivity"
-            android:exported="false"
-            android:screenOrientation="landscape" />
-
-        <activity
-            android:name=".NavigationActivity"
-            android:exported="false"
-            android:screenOrientation="landscape" />
-
-        <activity
-            android:name=".YouTubeActivity"
-            android:exported="false"
-            android:screenOrientation="landscape" />
-
-        <activity
-            android:name=".SettingsActivity"
-            android:exported="false" />
+        <activity android:name=".PhoneActivity" android:exported="false" android:screenOrientation="landscape" />
+        <activity android:name=".MediaActivity" android:exported="false" android:screenOrientation="landscape" />
+        <activity android:name=".RadioActivity" android:exported="false" android:screenOrientation="landscape" />
+        <activity android:name=".NavigationActivity" android:exported="false" android:screenOrientation="landscape" />
+        <activity android:name=".YouTubeActivity" android:exported="false" android:screenOrientation="landscape" />
+        <activity android:name=".SettingsActivity" android:exported="false" />
 
         <service
             android:name=".car.CarService"
@@ -101,8 +79,8 @@
         <service
             android:name=".KugaMediaService"
             android:exported="true"
-            android:label="@string/app_name"
-            android:icon="@mipmap/ic_launcher"
+            android:label="@string/media_service_name"
+            android:icon="@drawable/ic_notification"
             android:foregroundServiceType="mediaPlayback">
             <intent-filter>
                 <action android:name="android.media.browse.MediaBrowserService" />
