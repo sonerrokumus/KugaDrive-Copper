@@ -3,6 +3,7 @@ package com.kugadrive.app.car;
 import android.content.ComponentName;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.content.pm.ResolveInfo;
 import android.provider.CallLog;
 import android.provider.ContactsContract;
 import android.graphics.Typeface;
@@ -12,12 +13,16 @@ import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
 import android.view.Gravity;
+import android.view.MotionEvent;
+import android.view.SurfaceHolder;
+import android.view.SurfaceView;
 import android.view.View;
 import android.widget.ImageView;
 import android.widget.EditText;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
+import android.widget.HorizontalScrollView;
 import android.widget.SeekBar;
 import android.widget.TextView;
 import android.webkit.WebChromeClient;
@@ -39,6 +44,11 @@ import com.kugadrive.app.KugaMediaService;
 import com.kugadrive.app.NavigationLauncher;
 
 import java.util.List;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 public class MainCarActivity extends CarActivity {
     private static final int BG = 0xFF111315;
@@ -192,6 +202,7 @@ public class MainCarActivity extends CarActivity {
         if ("TELEFONU KULLAN".equals(label)) { showPhonePage(); return; }
         if ("YOL TARİFİ".equals(label)) { showNavigationPage(""); return; }
         if ("YOUTUBE".equals(label)) { showYoutubePage(); return; }
+        if ("EKRAN YANSITMA".equals(label)) { showMirrorPage(); return; }
 
         content.removeAllViews();
         addHeading(label);
@@ -207,6 +218,186 @@ public class MainCarActivity extends CarActivity {
             default: description = "Bu bölüm hazırlanıyor."; break;
         }
         addInfoCard("BÖLÜM HAZIR", description);
+    }
+
+    private int mirrorDp(int value) {
+        return Math.round(value * getResources().getDisplayMetrics().density);
+    }
+
+    private void showMirrorPage() {
+        currentPage = "EKRAN YANSITMA";
+        content.removeAllViews();
+        addHeading("EKRAN YANSITMA");
+        TextView intro = new TextView(this);
+        intro.setText("Shizuku ile telefondaki uygulamaları Kuga ekranında ayrı bir sanal ekranda aç. İlk bağlantıda Shizuku izni vermen gerekir.");
+        intro.setTextColor(MUTED);
+        intro.setTextSize(12);
+        content.addView(intro, new LinearLayout.LayoutParams(-1, -2));
+
+        mirrorStatus = new TextView(this);
+        mirrorStatus.setTextColor(COPPER);
+        mirrorStatus.setTextSize(13);
+        mirrorStatus.setPadding(0, mirrorDp(8), 0, mirrorDp(8));
+        mirrorStatus.setText(KugaShizukuMirror.isRunning()
+                ? (KugaShizukuMirror.hasPermission() ? "SHIZUKU HAZIR • BAĞLANMAYA HAZIR" : "SHIZUKU AÇIK • UYGULAMA İZNİ BEKLİYOR")
+                : "SHIZUKU BAĞLI DEĞİL");
+        content.addView(mirrorStatus, new LinearLayout.LayoutParams(-1, -2));
+
+        LinearLayout actions = new LinearLayout(this);
+        actions.setOrientation(LinearLayout.HORIZONTAL);
+        content.addView(actions, new LinearLayout.LayoutParams(-1, mirrorDp(50)));
+        addControl(actions, "SHIZUKU İLE BAĞLAN", v -> connectShizukuMirror());
+        addControl(actions, "GERİ", v -> sendMirrorKey(4));
+        addControl(actions, "ANA EKRAN", v -> launchMirrorHome());
+
+        mirrorSurface = new SurfaceView(this);
+        mirrorSurface.setBackgroundColor(0xFF090B0D);
+        content.addView(mirrorSurface, new LinearLayout.LayoutParams(-1, mirrorDp(235)));
+        mirrorSurface.getHolder().addCallback(new SurfaceHolder.Callback() {
+            @Override public void surfaceCreated(@NonNull SurfaceHolder holder) {
+                mirrorSurfaceReady = true;
+                if (mirrorStartRequested) createMirrorDisplay();
+            }
+            @Override public void surfaceChanged(@NonNull SurfaceHolder holder, int format, int width, int height) {
+                if (mirrorDisplayId >= 0 && mirrorStartRequested) {
+                    KugaShizukuMirror.release();
+                    mirrorDisplayId = -1;
+                    createMirrorDisplay();
+                }
+            }
+            @Override public void surfaceDestroyed(@NonNull SurfaceHolder holder) {
+                mirrorSurfaceReady = false;
+                KugaShizukuMirror.release();
+                mirrorDisplayId = -1;
+            }
+        });
+        mirrorSurface.setOnTouchListener((view, event) -> {
+            if (mirrorDisplayId < 0) return true;
+            MotionEvent copy = MotionEvent.obtain(event);
+            mirrorInputExecutor.execute(() -> {
+                try { KugaShizukuMirror.sendTouch(copy); }
+                catch (Throwable error) {
+                    runOnUiThread(() -> setMirrorStatus("Dokunma aktarımı başarısız: " + error.getMessage()));
+                } finally { copy.recycle(); }
+            });
+            return true;
+        });
+
+        TextView appsHeading = new TextView(this);
+        appsHeading.setText("TELEFON UYGULAMALARI");
+        appsHeading.setTextColor(COPPER);
+        appsHeading.setTextSize(13);
+        appsHeading.setPadding(0, mirrorDp(8), 0, mirrorDp(4));
+        content.addView(appsHeading);
+        HorizontalScrollView appScroll = new HorizontalScrollView(this);
+        appScroll.setHorizontalScrollBarEnabled(true);
+        LinearLayout appRow = new LinearLayout(this);
+        appRow.setOrientation(LinearLayout.HORIZONTAL);
+        appScroll.addView(appRow);
+        content.addView(appScroll, new LinearLayout.LayoutParams(-1, mirrorDp(54)));
+        populateMirrorApps(appRow);
+        if (mirrorDisplayId >= 0) setMirrorStatus("SANAL EKRAN AKTİF • UYGULAMA SEÇEBİLİRSİN");
+    }
+
+    private void setMirrorStatus(String value) {
+        if (mirrorStatus != null) mirrorStatus.setText(value);
+    }
+
+    private void connectShizukuMirror() {
+        if (!KugaShizukuMirror.isRunning()) {
+            setMirrorStatus("Önce Shizuku'yu başlat. Ardından KugaDrive'a dönüp yeniden bağlan.");
+            try {
+                Intent launch = getPackageManager().getLaunchIntentForPackage("moe.shizuku.privileged.api");
+                if (launch != null) startActivity(launch);
+                else startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://shizuku.rikka.app/download/")));
+            } catch (Exception error) {
+                setMirrorStatus("Shizuku açılamadı: " + error.getMessage());
+            }
+            return;
+        }
+        if (!KugaShizukuMirror.hasPermission()) {
+            setMirrorStatus("Shizuku izni isteniyor. Açılan pencerede KugaDrive'a izin ver, sonra tekrar bağlan.");
+            try { rikka.shizuku.Shizuku.requestPermission(MIRROR_SHIZUKU_PERMISSION); }
+            catch (Throwable error) { setMirrorStatus("Shizuku izin isteği başarısız: " + error.getMessage()); }
+            return;
+        }
+        mirrorStartRequested = true;
+        setMirrorStatus("Shizuku servisine bağlanılıyor…");
+        try {
+            KugaShizukuMirror.bind(this, () -> runOnUiThread(this::createMirrorDisplay));
+            if (mirrorSurfaceReady) createMirrorDisplay();
+        } catch (Throwable error) {
+            setMirrorStatus("Shizuku servisi başlatılamadı: " + error.getMessage());
+        }
+    }
+
+    private void createMirrorDisplay() {
+        if (!mirrorStartRequested || !mirrorSurfaceReady || mirrorSurface == null || mirrorDisplayId >= 0) return;
+        try {
+            android.view.Surface surface = mirrorSurface.getHolder().getSurface();
+            int width = Math.max(1, mirrorSurface.getWidth());
+            int height = Math.max(1, mirrorSurface.getHeight());
+            int density = getResources().getDisplayMetrics().densityDpi;
+            mirrorDisplayId = KugaShizukuMirror.createDisplay(surface, width, height, density);
+            if (mirrorDisplayId < 0) {
+                setMirrorStatus("Sanal ekran oluşturulamadı. Shizuku iznini ve Android sürümünü kontrol et.");
+            } else {
+                setMirrorStatus("SANAL EKRAN AKTİF • EKRAN KİMLİĞİ: " + mirrorDisplayId);
+            }
+        } catch (Throwable error) {
+            mirrorDisplayId = -1;
+            setMirrorStatus("Sanal ekran hatası: " + error.getMessage());
+        }
+    }
+
+    private void sendMirrorKey(int keyCode) {
+        if (mirrorDisplayId < 0) { setMirrorStatus("Önce Shizuku ile bağlan."); return; }
+        mirrorInputExecutor.execute(() -> {
+            try { KugaShizukuMirror.key(keyCode); }
+            catch (Throwable error) { runOnUiThread(() -> setMirrorStatus("Tuş aktarımı başarısız: " + error.getMessage())); }
+        });
+    }
+
+    private void launchMirrorHome() {
+        if (mirrorDisplayId < 0) { setMirrorStatus("Önce Shizuku ile bağlan."); return; }
+        mirrorInputExecutor.execute(() -> {
+            try {
+                String error = KugaShizukuMirror.launch("__HOME__");
+                runOnUiThread(() -> setMirrorStatus(error.isEmpty() ? "Telefon ana ekranı açılıyor…" : error));
+            } catch (Throwable error) {
+                runOnUiThread(() -> setMirrorStatus("Ana ekran açılamadı: " + error.getMessage()));
+            }
+        });
+    }
+
+    private void populateMirrorApps(LinearLayout row) {
+        Intent query = new Intent(Intent.ACTION_MAIN);
+        query.addCategory(Intent.CATEGORY_LAUNCHER);
+        List<ResolveInfo> apps = new ArrayList<>(getPackageManager().queryIntentActivities(query, 0));
+        Collections.sort(apps, Comparator.comparing(info -> info.loadLabel(getPackageManager()).toString().toLowerCase()));
+        for (ResolveInfo info : apps) {
+            if (info.activityInfo == null || getPackageName().equals(info.activityInfo.packageName)) continue;
+            Button app = new Button(this);
+            app.setText(info.loadLabel(getPackageManager()));
+            app.setTextSize(10);
+            app.setOnClickListener(v -> {
+                if (mirrorDisplayId < 0) { setMirrorStatus("Önce Shizuku ile sanal ekranı başlat."); return; }
+                String component = info.activityInfo.packageName + "/" + info.activityInfo.name;
+                mirrorInputExecutor.execute(() -> {
+                    try {
+                        String error = KugaShizukuMirror.launch(component);
+                        runOnUiThread(() -> setMirrorStatus(error.isEmpty()
+                                ? info.loadLabel(getPackageManager()) + " açılıyor…"
+                                : "Uygulama açılamadı: " + error));
+                    } catch (Throwable error) {
+                        runOnUiThread(() -> setMirrorStatus("Uygulama açılamadı: " + error.getMessage()));
+                    }
+                });
+            });
+            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(mirrorDp(142), mirrorDp(48));
+            params.setMargins(mirrorDp(3), 0, mirrorDp(3), 0);
+            row.addView(app, params);
+        }
     }
 
     private void showNavigationPage(String preset) {
@@ -240,6 +431,14 @@ public class MainCarActivity extends CarActivity {
 
 
     private WebView youtubeWebView;
+    private SurfaceView mirrorSurface;
+    private TextView mirrorStatus;
+    private int mirrorDisplayId = -1;
+    private boolean mirrorStartRequested = false;
+    private boolean mirrorSurfaceReady = false;
+    private final ExecutorService mirrorInputExecutor = Executors.newSingleThreadExecutor();
+    private static final int MIRROR_SHIZUKU_PERMISSION = 3817;
+
 
     private void showYoutubePage() {
         currentPage = "YOUTUBE";
@@ -738,6 +937,10 @@ public class MainCarActivity extends CarActivity {
     }
 
     @Override public void onDestroy() {
+        mirrorStartRequested = false;
+        mirrorDisplayId = -1;
+        KugaShizukuMirror.release();
+        mirrorInputExecutor.shutdownNow();
         mediaHandler.removeCallbacks(playerRefresh);
         if (youtubeWebView != null) {
             youtubeWebView.stopLoading();
