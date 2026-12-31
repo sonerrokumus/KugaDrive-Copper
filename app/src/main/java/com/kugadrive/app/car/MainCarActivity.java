@@ -176,7 +176,7 @@ public class MainCarActivity extends CarActivity {
     }
 
     @Override
-    protected void onResume() {
+    public void onResume() {
         super.onResume();
         applyHeroImage();
     }
