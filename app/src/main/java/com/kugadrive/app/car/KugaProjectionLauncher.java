@@ -22,6 +22,7 @@ import java.util.function.Consumer;
  * which asks Android Auto's first-party car manager to start our projection
  * CarService on the head unit.
  */
+// KugaDrive Android Auto launch bridge; build trigger commit.
 public final class KugaProjectionLauncher {
     public enum Result { STARTED, REJECTED, FAILED }
 
