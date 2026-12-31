@@ -22,7 +22,7 @@ class YouTubeActivity : AppCompatActivity() {
     private lateinit var webView: WebView
     private lateinit var progress: ProgressBar
     private val copper = Color.rgb(196, 123, 75)
-    private val background = Color.rgb(13, 16, 18)
+    private val bgColor = Color.rgb(13, 16, 18)
     private val panel = Color.rgb(29, 34, 37)
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -36,7 +36,7 @@ class YouTubeActivity : AppCompatActivity() {
     private fun buildScreen() {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(background)
+            setBackgroundColor(bgColor)
             setPadding(dp(8), dp(6), dp(8), dp(6))
         }
         val toolbar = LinearLayout(this).apply {
@@ -72,7 +72,7 @@ class YouTubeActivity : AppCompatActivity() {
         }, LinearLayout.LayoutParams(-1, dp(24)))
 
         webView = WebView(this)
-        webView.setBackgroundColor(background)
+        webView.setBackgroundColor(bgColor)
         webView.settings.apply {
             javaScriptEnabled = true
             domStorageEnabled = true
