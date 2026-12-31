@@ -2,6 +2,7 @@ package com.kugadrive.app.car;
 
 import android.content.ComponentName;
 import android.graphics.Typeface;
+import android.net.Uri;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.view.View;
@@ -38,6 +39,7 @@ public class MainCarActivity extends CarActivity {
     private MediaControllerCompat controller;
     private String selectedFolder = "kuga_root";
     private String currentPage = "ANA SAYFA";
+    private ImageView heroImage;
 
     @Override
     public void onCreate(@Nullable Bundle savedInstanceState) {
@@ -173,6 +175,30 @@ public class MainCarActivity extends CarActivity {
         addInfoCard("BÖLÜM HAZIR", description);
     }
 
+    @Override
+    protected void onResume() {
+        super.onResume();
+        applyHeroImage();
+    }
+
+    private void applyHeroImage() {
+        if (heroImage == null) return;
+        String savedImage = getSharedPreferences("kuga_dashboard", MODE_PRIVATE)
+                .getString("hero_image_uri", null);
+        if (savedImage == null) {
+            heroImage.setImageResource(com.kugadrive.app.R.drawable.kuga_copper_hero);
+            return;
+        }
+        try {
+            heroImage.setImageURI(Uri.parse(savedImage));
+            if (heroImage.getDrawable() == null) {
+                heroImage.setImageResource(com.kugadrive.app.R.drawable.kuga_copper_hero);
+            }
+        } catch (Exception ignored) {
+            heroImage.setImageResource(com.kugadrive.app.R.drawable.kuga_copper_hero);
+        }
+    }
+
     private void showHome() {
         currentPage = "ANA SAYFA";
         content.removeAllViews();
@@ -197,8 +223,9 @@ public class MainCarActivity extends CarActivity {
         subtitle.setTextSize(15);
         content.addView(subtitle);
 
-        ImageView hero = new ImageView(this);
-        hero.setImageResource(com.kugadrive.app.R.drawable.kuga_copper_hero);
+        heroImage = new ImageView(this);
+        applyHeroImage();
+        ImageView hero = heroImage;
         hero.setScaleType(ImageView.ScaleType.FIT_CENTER);
         hero.setAdjustViewBounds(true);
         hero.setContentDescription("Ford Kuga Copper Edition - tam araç görünümü");
