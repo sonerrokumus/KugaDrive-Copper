@@ -78,7 +78,8 @@ public final class KugaProjectionLauncher {
         try {
             Object manager = car.getCarManager("car_1p");
             if (manager == null) return Result.FAILED;
-            Method start = manager.getClass().getMethod("startCarActivity", Intent.class);
+            Class<?> managerApi = Class.forName("com.google.android.gms.car.CarFirstPartyManager");
+            Method start = managerApi.getMethod("startCarActivity", Intent.class);
 
             for (int variant = 0; variant < 3; variant++) {
                 Intent intent = projectionIntent(context, variant);
