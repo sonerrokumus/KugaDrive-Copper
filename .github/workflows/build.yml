@@ -2,7 +2,7 @@ name: KUGA Copper APK
 
 on:
   push:
-    branches: [main, feature/kugadrive-copper-dashboard]
+    branches: [main, feature/kugadrive-copper-dashboard, feature/phone-section]
   workflow_dispatch:
 
 permissions:
