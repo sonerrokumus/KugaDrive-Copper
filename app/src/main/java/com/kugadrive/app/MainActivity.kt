@@ -212,7 +212,7 @@ class MainActivity : AppCompatActivity() {
             gravity = Gravity.CENTER
             setPadding(dp(12), dp(12), dp(12), dp(20))
         }, LinearLayout.LayoutParams(-1, 0, 1f))
-        val back = menuItem("‹  ANA EKRANA DÖN").apply {
+        val back = menuItem("‹  ANA EKRANA DÖN", MenuGlyph.SETTINGS).apply {
             setTextColor(copper)
             setOnClickListener { showHome() }
         }
