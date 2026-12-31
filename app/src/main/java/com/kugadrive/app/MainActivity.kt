@@ -3,6 +3,11 @@ package com.kugadrive.app
 import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.graphics.Color
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.RectF
+import android.graphics.drawable.Drawable
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
@@ -39,12 +44,14 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-    private fun menuItem(label: String, compact: Boolean = false): TextView =
+    private fun menuItem(label: String, icon: MenuGlyph, compact: Boolean = false): TextView =
         TextView(this).apply {
             text = label
             gravity = Gravity.CENTER
-            textSize = if (compact) 9.5f else 11f
-            setTextColor(this@MainActivity.foreground)
+            textSize = if (compact) 8.5f else 10.5f
+            setTextColor(copper)
+            setCompoundDrawablesRelativeWithIntrinsicBounds(null, MenuIconDrawable(icon, copper, dp(if (compact) 18 else 22)), null, null)
+            compoundDrawablePadding = dp(3)
             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
             background = roundedPanel()
             isAllCaps = false
@@ -78,7 +85,14 @@ class MainActivity : AppCompatActivity() {
         leftMenu.addView(brand, LinearLayout.LayoutParams(-1, dp(48)))
 
         listOf("RADYO", "MEDYA", "TELEFONU\nKULLAN", "YOL TARİFİ", "YOUTUBE").forEach { label ->
-            val item = menuItem(label)
+            val icon = when (label) {
+                "RADYO" -> MenuGlyph.RADIO
+                "MEDYA" -> MenuGlyph.MEDIA
+                "TELEFONU\nKULLAN" -> MenuGlyph.PHONE
+                "YOL TARİFİ" -> MenuGlyph.NAVIGATION
+                else -> MenuGlyph.YOUTUBE
+            }
+            val item = menuItem(label, icon)
             leftMenu.addView(item, LinearLayout.LayoutParams(-1, 0, 1f).apply {
                 bottomMargin = dp(6)
             })
@@ -117,7 +131,7 @@ class MainActivity : AppCompatActivity() {
         }
         val hero = ImageView(this).apply {
             setImageResource(R.drawable.kuga_copper_hero)
-            scaleType = ImageView.ScaleType.FIT_CENTER
+            scaleType = ImageView.ScaleType.CENTER_CROP
             adjustViewBounds = false
             contentDescription = "Ford Kuga Copper Edition - aracın tamamı"
         }
@@ -137,9 +151,14 @@ class MainActivity : AppCompatActivity() {
             "AYARLAR",
             "BAĞLANTI KONTROLÜ"
         ).forEach { label ->
-            val item = menuItem(label, compact = true).apply {
-                setTextColor(copper)
+            val icon = when (label) {
+                "EKRAN YANSITMA" -> MenuGlyph.MIRROR
+                "WEB" -> MenuGlyph.WEB
+                "ARAÇ UYGULAMALARI" -> MenuGlyph.APPS
+                "AYARLAR" -> MenuGlyph.SETTINGS
+                else -> MenuGlyph.CONNECTION
             }
+            val item = menuItem(label, icon, compact = true)
             bottomMenu.addView(item, LinearLayout.LayoutParams(0, dp(43), 1f).apply {
                 marginStart = dp(3)
                 marginEnd = dp(3)
@@ -199,5 +218,62 @@ class MainActivity : AppCompatActivity() {
         }
         root.addView(back, LinearLayout.LayoutParams(dp(220), dp(48)))
         setContentView(root)
+    }
+}
+
+ 
+private enum class MenuGlyph { RADIO, MEDIA, PHONE, NAVIGATION, YOUTUBE, MIRROR, WEB, APPS, SETTINGS, CONNECTION }
+
+private class MenuIconDrawable(
+    private val glyph: MenuGlyph,
+    color: Int,
+    private val sizePx: Int
+) : Drawable() {
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        this.color = color
+        style = Paint.Style.STROKE
+        strokeWidth = sizePx / 12f
+        strokeCap = Paint.Cap.ROUND
+        strokeJoin = Paint.Join.ROUND
+    }
+    private val path = Path()
+    private val rect = RectF()
+    override fun getIntrinsicWidth() = sizePx
+    override fun getIntrinsicHeight() = sizePx
+    override fun setAlpha(alpha: Int) { paint.alpha = alpha }
+    override fun setColorFilter(filter: android.graphics.ColorFilter?) { paint.colorFilter = filter }
+    @Deprecated("Deprecated in Java")
+    override fun getOpacity() = android.graphics.PixelFormat.TRANSLUCENT
+
+    override fun draw(canvas: Canvas) {
+        val save = canvas.save()
+        val b = bounds
+        canvas.translate(b.left.toFloat(), b.top.toFloat())
+        canvas.scale(b.width() / 24f, b.height() / 24f)
+        fun line(x1: Float, y1: Float, x2: Float, y2: Float) = canvas.drawLine(x1, y1, x2, y2, paint)
+        fun circle(x: Float, y: Float, radius: Float) = canvas.drawCircle(x, y, radius, paint)
+        fun box(l: Float, t: Float, r: Float, bottom: Float, radius: Float = 2f) {
+            rect.set(l, t, r, bottom); canvas.drawRoundRect(rect, radius, radius, paint)
+        }
+        when (glyph) {
+            MenuGlyph.RADIO -> { box(4f,7f,20f,20f); line(7f,4f,17f,7f); line(7f,11f,17f,11f); circle(8f,16f,1.2f); circle(12f,16f,1.2f) }
+            MenuGlyph.MEDIA -> { box(4f,3f,20f,21f); line(9f,3f,9f,21f); line(12f,8f,17f,8f); line(12f,12f,17f,12f); line(12f,16f,16f,16f) }
+            MenuGlyph.PHONE -> {
+                path.reset(); path.moveTo(7f,4f); path.quadTo(4f,6f,7f,12f); path.quadTo(11f,19f,18f,20f)
+                path.lineTo(21f,17f); path.lineTo(16f,13f); path.lineTo(13f,16f); path.quadTo(9f,14f,8f,10f); path.lineTo(11f,7f); path.close()
+                canvas.drawPath(path,paint)
+            }
+            MenuGlyph.NAVIGATION -> { path.reset(); path.moveTo(12f,2f); path.lineTo(20f,21f); path.lineTo(12f,16f); path.lineTo(4f,21f); path.close(); canvas.drawPath(path,paint); circle(12f,10f,2f) }
+            MenuGlyph.YOUTUBE -> { box(2.5f,5f,21.5f,19f,4f); path.reset(); path.moveTo(10f,9f); path.lineTo(16f,12f); path.lineTo(10f,15f); path.close(); canvas.drawPath(path,paint) }
+            MenuGlyph.MIRROR -> { box(2f,3f,22f,17f); line(8f,21f,16f,21f); line(12f,17f,12f,21f); line(5f,14f,9f,10f); line(9f,10f,12f,13f) }
+            MenuGlyph.WEB -> { circle(12f,12f,9f); canvas.drawOval(RectF(8f,3f,16f,21f),paint); line(3.5f,9f,20.5f,9f); line(3.5f,15f,20.5f,15f) }
+            MenuGlyph.APPS -> { box(3f,3f,10f,10f); box(14f,3f,21f,10f); box(3f,14f,10f,21f); box(14f,14f,21f,21f) }
+            MenuGlyph.SETTINGS -> {
+                circle(12f,12f,7f); circle(12f,12f,2.5f)
+                for (a in 0..7) { val angle=a*Math.PI/4.0; line(12f+(8.5*kotlin.math.cos(angle)).toFloat(),12f+(8.5*kotlin.math.sin(angle)).toFloat(),12f+(10.5*kotlin.math.cos(angle)).toFloat(),12f+(10.5*kotlin.math.sin(angle)).toFloat()) }
+            }
+            MenuGlyph.CONNECTION -> { circle(5f,12f,2f); circle(19f,6f,2f); circle(19f,18f,2f); line(7f,11f,17f,7f); line(7f,13f,17f,17f) }
+        }
+        canvas.restoreToCount(save)
     }
 }
