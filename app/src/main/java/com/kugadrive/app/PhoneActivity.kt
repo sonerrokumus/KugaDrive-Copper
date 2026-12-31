@@ -21,7 +21,8 @@ import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 
-// Kuga Copper phone UI; normal Android dialer remains the call handler.\nclass PhoneActivity : AppCompatActivity() {
+// Kuga Copper phone UI; normal Android dialer remains the call handler.
+class PhoneActivity : AppCompatActivity() {
     private val bg = Color.rgb(12, 14, 16)
     private val panel = Color.rgb(27, 31, 34)
     private val copper = Color.rgb(196, 123, 75)
