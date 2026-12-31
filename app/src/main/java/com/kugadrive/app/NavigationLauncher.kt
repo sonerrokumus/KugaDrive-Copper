@@ -1,8 +1,6 @@
 package com.kugadrive.app
 
 import android.content.ActivityNotFoundException
-import android.content.ClipData
-import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -13,68 +11,54 @@ object NavigationLauncher {
     private const val YANDEX_MAPS = "ru.yandex.yandexmaps"
     private const val YANDEX_NAVIGATOR = "ru.yandex.yandexnavi"
 
-    private fun launch(context: Context, intent: Intent) {
+    private fun launchInstalled(context: Context, packageName: String): Boolean {
+        val intent = context.packageManager.getLaunchIntentForPackage(packageName) ?: return false
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         context.startActivity(intent)
+        return true
     }
 
-    @JvmStatic
-    fun openGoogle(context: Context, value: String) {
-        val destination = value.trim()
-        if (destination.isEmpty()) {
-            Toast.makeText(context, "Önce gideceğin adresi yaz.", Toast.LENGTH_SHORT).show()
-            return
-        }
-        val uri = Uri.parse("google.navigation:q=${Uri.encode(destination)}&mode=d")
+    private fun launchWeb(context: Context, url: String, errorMessage: String) {
         try {
-            launch(context, Intent(Intent.ACTION_VIEW, uri).setPackage(GOOGLE_MAPS))
-        } catch (_: ActivityNotFoundException) {
-            val web = Uri.parse("https://www.google.com/maps/dir/?api=1&destination=${Uri.encode(destination)}&travelmode=driving")
-            try { launch(context, Intent(Intent.ACTION_VIEW, web)) }
-            catch (_: Exception) { Toast.makeText(context, "Google Haritalar açılamadı.", Toast.LENGTH_LONG).show() }
+            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            context.startActivity(intent)
         } catch (_: Exception) {
-            Toast.makeText(context, "Google Haritalar açılamadı.", Toast.LENGTH_LONG).show()
+            Toast.makeText(context, errorMessage, Toast.LENGTH_LONG).show()
         }
     }
 
     @JvmStatic
-    fun openYandexMaps(context: Context, value: String) {
-        val destination = value.trim()
-        if (destination.isEmpty()) {
-            Toast.makeText(context, "Önce gideceğin adresi yaz.", Toast.LENGTH_SHORT).show()
-            return
-        }
-        val url = "https://yandex.com/maps/?rtext=~${Uri.encode(destination)}&rtt=auto"
+    fun openGoogle(context: Context) {
         try {
-            launch(context, Intent(Intent.ACTION_VIEW, Uri.parse(url)).setPackage(YANDEX_MAPS))
-        } catch (_: ActivityNotFoundException) {
-            try { launch(context, Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
-            catch (_: Exception) { Toast.makeText(context, "Yandex Haritalar açılamadı.", Toast.LENGTH_LONG).show() }
+            if (!launchInstalled(context, GOOGLE_MAPS)) {
+                launchWeb(context, "https://www.google.com/maps", "Google Haritalar açılamadı.")
+            }
         } catch (_: Exception) {
-            Toast.makeText(context, "Yandex Haritalar açılamadı.", Toast.LENGTH_LONG).show()
+            launchWeb(context, "https://www.google.com/maps", "Google Haritalar açılamadı.")
         }
     }
 
     @JvmStatic
-    fun openYandexNavigator(context: Context, value: String) {
-        val destination = value.trim()
-        if (destination.isEmpty()) {
-            Toast.makeText(context, "Önce gideceğin adresi yaz.", Toast.LENGTH_SHORT).show()
-            return
-        }
-        // Yandex requires an access key to pass a search query/coordinates to Navigator.
-        // Until a project key is configured, launch the app and copy the destination.
-        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-        clipboard.setPrimaryClip(ClipData.newPlainText("Navigasyon hedefi", destination))
+    fun openYandexMaps(context: Context) {
         try {
-            launch(context, Intent(Intent.ACTION_VIEW, Uri.parse("yandexnavi://")).setPackage(YANDEX_NAVIGATOR))
-            Toast.makeText(context, "Adres kopyalandı. Yandex Navigasyon'da arama alanına yapıştır.", Toast.LENGTH_LONG).show()
-        } catch (_: ActivityNotFoundException) {
-            Toast.makeText(context, "Yandex Navigasyon yüklü değil. Adres panoya kopyalandı.", Toast.LENGTH_LONG).show()
-            try { launch(context, Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=$YANDEX_NAVIGATOR"))) }
-            catch (_: Exception) { launch(context, Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=$YANDEX_NAVIGATOR"))) }
+            if (!launchInstalled(context, YANDEX_MAPS)) {
+                launchWeb(context, "https://yandex.com/maps/", "Yandex Haritalar açılamadı.")
+            }
         } catch (_: Exception) {
-            Toast.makeText(context, "Yandex Navigasyon açılamadı. Adres panoya kopyalandı.", Toast.LENGTH_LONG).show()
+            launchWeb(context, "https://yandex.com/maps/", "Yandex Haritalar açılamadı.")
+        }
+    }
+
+    @JvmStatic
+    fun openYandexNavigator(context: Context) {
+        try {
+            if (!launchInstalled(context, YANDEX_NAVIGATOR)) {
+                Toast.makeText(context, "Yandex Navigasyon yüklü değil.", Toast.LENGTH_LONG).show()
+                launchWeb(context, "https://play.google.com/store/apps/details?id=$YANDEX_NAVIGATOR",
+                    "Yandex Navigasyon açılamadı.")
+            }
+        } catch (_: Exception) {
+            Toast.makeText(context, "Yandex Navigasyon açılamadı.", Toast.LENGTH_LONG).show()
         }
     }
 }
