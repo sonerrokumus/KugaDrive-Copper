@@ -6,13 +6,15 @@ plugins {
 val buildNumber = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
 val autoSdkFile = layout.projectDirectory.file("libs/aauto.aar")
 
+// Use the upstream Fermata AAR at a fixed, verified commit.
+// The previous Mola/Fermata fork URL no longer contained this file.
 val downloadAutoSdk by tasks.registering {
     outputs.file(autoSdkFile)
     doLast {
         val target = autoSdkFile.asFile
         if (!target.exists()) {
             target.parentFile.mkdirs()
-            val source = uri("https://raw.githubusercontent.com/moris545454/araba-/d27cfec7ed2236a9c196becc010d487fe2a13156/fermata/lib/auto/aauto.aar").toURL()
+            val source = uri("https://raw.githubusercontent.com/AndreyPavlenko/Fermata/e69e405d2801301965fc94fa0aace122e41cfd09/fermata/lib/auto/aauto.aar").toURL()
             source.openStream().use { input -> target.outputStream().use { output -> input.copyTo(output) } }
         }
     }
