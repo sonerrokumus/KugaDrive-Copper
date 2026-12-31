@@ -1,6 +1,7 @@
 package com.kugadrive.app.car;
 
 import android.content.ComponentName;
+import android.graphics.Typeface;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.view.View;
@@ -11,7 +12,7 @@ import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.appcompat.app.AppCompatActivity;
+
 import android.support.v4.media.MediaBrowserCompat;
 import android.support.v4.media.MediaDescriptionCompat;
 import android.support.v4.media.session.MediaControllerCompat;
@@ -20,15 +21,22 @@ import android.support.v4.media.session.PlaybackStateCompat;
 import com.google.android.apps.auto.sdk.CarActivity;
 import com.kugadrive.app.KugaMediaService;
 
-import java.util.ArrayList;
 import java.util.List;
 
 public class MainCarActivity extends CarActivity {
+    private static final int BG = 0xFF111315;
+    private static final int PANEL = 0xFF202326;
+    private static final int PANEL_ALT = 0xFF292D30;
+    private static final int COPPER = 0xFFC47B4B;
+    private static final int TEXT = 0xFFF3EDE7;
+    private static final int MUTED = 0xFFB9B5B0;
+
     private LinearLayout content;
     private LinearLayout items;
     private MediaBrowserCompat browser;
     private MediaControllerCompat controller;
     private String selectedFolder = "kuga_root";
+    private String currentPage = "ANA SAYFA";
 
     @Override
     public void onCreate(@Nullable Bundle savedInstanceState) {
@@ -40,109 +48,291 @@ public class MainCarActivity extends CarActivity {
                     @Override public void onConnected() {
                         try {
                             controller = new MediaControllerCompat(MainCarActivity.this, browser.getSessionToken());
-                            showFolder("kuga_root");
+                            if ("RADYO".equals(currentPage)) showFolder("folder_radio");
+                            else if ("MEDYA".equals(currentPage)) showFolder("folder_music");
                         } catch (Exception ignored) { }
                     }
-                    @Override public void onConnectionFailed() { showMessage("Medya servisine bağlanılamadı"); }
+                    @Override public void onConnectionFailed() {
+                        if ("RADYO".equals(currentPage) || "MEDYA".equals(currentPage))
+                            showMessage("Medya servisine bağlanılamadı");
+                    }
                 }, null);
         browser.connect();
     }
 
     private void buildDashboard() {
-        int bg = 0xFF111315, copper = 0xFFC47B4B, panel = 0xFF202326, text = 0xFFF3EDE7;
         LinearLayout root = new LinearLayout(this);
-        root.setOrientation(LinearLayout.HORIZONTAL);
-        root.setBackgroundColor(bg);
-        root.setPadding(22, 18, 22, 18);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setBackgroundColor(BG);
+        root.setPadding(18, 14, 18, 12);
 
+        LinearLayout main = new LinearLayout(this);
+        main.setOrientation(LinearLayout.HORIZONTAL);
+        root.addView(main, new LinearLayout.LayoutParams(-1, 0, 1f));
+
+        ScrollView navScroll = new ScrollView(this);
+        navScroll.setFillViewport(true);
         LinearLayout nav = new LinearLayout(this);
         nav.setOrientation(LinearLayout.VERTICAL);
         nav.setBackgroundColor(0xFF191C1F);
-        nav.setPadding(12, 12, 12, 12);
+        nav.setPadding(10, 8, 10, 8);
+
         TextView brand = new TextView(this);
         brand.setText("KUGA\nCOPPER EDITION");
-        brand.setTextColor(copper);
-        brand.setTextSize(20);
+        brand.setTextColor(COPPER);
+        brand.setTextSize(19);
+        brand.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
         brand.setGravity(Gravity.CENTER);
-        brand.setPadding(8, 12, 8, 28);
+        brand.setPadding(6, 10, 6, 18);
         nav.addView(brand);
-        addNav(nav, "ANA SAYFA", false);
-        addNav(nav, "MEDYA", true);
-        addNav(nav, "TELEFON", false);
-        addNav(nav, "ARAÇ BİLGİSİ", false);
-        addNav(nav, "AYARLAR", false);
-        root.addView(nav, new LinearLayout.LayoutParams(230, -1));
+        addNav(nav, "ANA SAYFA");
+        addNav(nav, "YOUTUBE");
+        addNav(nav, "EKRAN YANSITMA");
+        addNav(nav, "RADYO");
+        addNav(nav, "MEDYA");
+        addNav(nav, "TELEFONU KULLAN");
+        addNav(nav, "WEB");
+        addNav(nav, "YOL TARİFİ");
+        addNav(nav, "ARAÇ UYGULAMALARI");
+        addNav(nav, "AYARLAR");
+        navScroll.addView(nav);
+        main.addView(navScroll, new LinearLayout.LayoutParams(238, -1));
 
-        ScrollView scroll = new ScrollView(this);
+        ScrollView pageScroll = new ScrollView(this);
+        pageScroll.setFillViewport(true);
         content = new LinearLayout(this);
         content.setOrientation(LinearLayout.VERTICAL);
-        content.setPadding(26, 8, 18, 8);
-        scroll.addView(content);
-        root.addView(scroll, new LinearLayout.LayoutParams(0, -1, 1f));
+        content.setPadding(24, 8, 8, 12);
+        pageScroll.addView(content);
+        main.addView(pageScroll, new LinearLayout.LayoutParams(0, -1, 1f));
 
+        LinearLayout shortcuts = new LinearLayout(this);
+        shortcuts.setOrientation(LinearLayout.HORIZONTAL);
+        shortcuts.setGravity(Gravity.CENTER_VERTICAL);
+        shortcuts.setPadding(4, 10, 4, 0);
+        addShortcut(shortcuts, "EV");
+        addShortcut(shortcuts, "İŞ");
+        addShortcut(shortcuts, "BENZİNLİK");
+        addShortcut(shortcuts, "OTOPARK");
+        root.addView(shortcuts, new LinearLayout.LayoutParams(-1, 58));
+
+        setContentView(root);
+        showHome();
+    }
+
+    private void addNav(LinearLayout nav, String label) {
+        TextView item = new TextView(this);
+        item.setText(label);
+        item.setTextSize(14);
+        item.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        item.setTextColor(MUTED);
+        item.setGravity(Gravity.CENTER_VERTICAL);
+        item.setPadding(12, 15, 10, 15);
+        item.setBackgroundColor(0xFF191C1F);
+        item.setOnClickListener(v -> openPage(label));
+        nav.addView(item, new LinearLayout.LayoutParams(-1, -2));
+    }
+
+    private void addShortcut(LinearLayout row, String label) {
+        Button button = new Button(this);
+        button.setText(label);
+        button.setTextSize(12);
+        button.setOnClickListener(v -> openShortcut(label));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, 52, 1f);
+        lp.setMargins(5, 0, 5, 0);
+        row.addView(button, lp);
+    }
+
+    private void openShortcut(String label) {
+        currentPage = "YOL TARİFİ";
+        content.removeAllViews();
+        addHeading("YOL TARİFİ");
+        addInfoCard(label + " konumu", "Bu kısayolun adresi ve navigasyon bağlantısı sonraki aşamada eklenecek.");
+    }
+
+    private void openPage(String label) {
+        currentPage = label;
+        if ("ANA SAYFA".equals(label)) { showHome(); return; }
+        if ("RADYO".equals(label)) { showMediaPage("RADYO", "folder_radio"); return; }
+        if ("MEDYA".equals(label)) { showMediaPage("MEDYA", "folder_music"); return; }
+
+        content.removeAllViews();
+        addHeading(label);
+        String description;
+        switch (label) {
+            case "YOUTUBE": description = "YouTube entegrasyonu için ekran hazır. Oynatıcı ve hesap/izin bağlantıları sonraki aşamada eklenecek."; break;
+            case "EKRAN YANSITMA": description = "Desteklenen ekran yansıtma yöntemi ve bağlantı kontrolleri burada yer alacak."; break;
+            case "TELEFONU KULLAN": description = "Araç ekranında kullanılabilecek telefon uygulamaları ve Shizuku bağlantısı burada yönetilecek."; break;
+            case "WEB": description = "Araç ekranına uygun web tarayıcısı burada açılacak."; break;
+            case "YOL TARİFİ": description = "Google Maps, Yandex Navigasyon ve kayıtlı konumlar burada yer alacak."; break;
+            case "ARAÇ UYGULAMALARI": description = "Desteklenen ve araç ekranında açılabilen uygulamalar burada listelenecek."; break;
+            case "AYARLAR": description = "Arayüz, ses ve asistan, oynatma, ana ekran, araç uygulamaları, eklentiler ve bağlantı ayarları burada toplanacak."; break;
+            default: description = "Bu bölüm hazırlanıyor."; break;
+        }
+        addInfoCard("BÖLÜM HAZIR", description);
+    }
+
+    private void showHome() {
+        currentPage = "ANA SAYFA";
+        content.removeAllViews();
+        TextView eyebrow = new TextView(this);
+        eyebrow.setText("2017 FORD KUGA  |  COPPER EDITION");
+        eyebrow.setTextColor(COPPER);
+        eyebrow.setTextSize(15);
+        eyebrow.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        content.addView(eyebrow);
+
+        TextView title = new TextView(this);
+        title.setText("YOLCULUĞA\nHOŞ GELDİNİZ");
+        title.setTextColor(TEXT);
+        title.setTextSize(30);
+        title.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        title.setPadding(0, 14, 0, 10);
+        content.addView(title);
+
+        TextView subtitle = new TextView(this);
+        subtitle.setText("KUGA COPPER EDITION");
+        subtitle.setTextColor(COPPER);
+        subtitle.setTextSize(17);
+        content.addView(subtitle);
+
+        TextView section = new TextView(this);
+        section.setText("HIZLI ERİŞİM");
+        section.setTextColor(MUTED);
+        section.setTextSize(14);
+        section.setPadding(0, 22, 0, 10);
+        content.addView(section);
+
+        LinearLayout row1 = new LinearLayout(this);
+        row1.setOrientation(LinearLayout.HORIZONTAL);
+        content.addView(row1);
+        addHomeCard(row1, "YOUTUBE", "Video uygulaması");
+        addHomeCard(row1, "EKRAN YANSITMA", "Telefon ekranı");
+
+        LinearLayout row2 = new LinearLayout(this);
+        row2.setOrientation(LinearLayout.HORIZONTAL);
+        content.addView(row2);
+        addHomeCard(row2, "RADYO", "İnternet radyosu");
+        addHomeCard(row2, "MEDYA", "Müzik arşivi");
+
+        LinearLayout row3 = new LinearLayout(this);
+        row3.setOrientation(LinearLayout.HORIZONTAL);
+        content.addView(row3);
+        addHomeCard(row3, "TELEFONU KULLAN", "Uygulamalar");
+        addHomeCard(row3, "WEB", "İnternet");
+
+        LinearLayout row4 = new LinearLayout(this);
+        row4.setOrientation(LinearLayout.HORIZONTAL);
+        content.addView(row4);
+        addHomeCard(row4, "YOL TARİFİ", "Navigasyon");
+        addHomeCard(row4, "ARAÇ UYGULAMALARI", "Uygulama listesi");
+    }
+
+    private void addHomeCard(LinearLayout row, String title, String subtitle) {
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setGravity(Gravity.CENTER_VERTICAL);
+        card.setBackgroundColor(PANEL);
+        card.setPadding(16, 10, 12, 10);
         TextView heading = new TextView(this);
-        heading.setText("KUGA  |  MEDYA MERKEZİ");
-        heading.setTextColor(copper);
-        heading.setTextSize(26);
-        heading.setPadding(0, 0, 0, 18);
-        content.addView(heading);
+        heading.setText(title);
+        heading.setTextColor(COPPER);
+        heading.setTextSize(15);
+        heading.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        card.addView(heading);
+        TextView detail = new TextView(this);
+        detail.setText(subtitle);
+        detail.setTextColor(MUTED);
+        detail.setTextSize(12);
+        card.addView(detail);
+        card.setOnClickListener(v -> openPage(title));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, 82, 1f);
+        lp.setMargins(0, 5, 10, 5);
+        row.addView(card, lp);
+    }
 
+    private void showMediaPage(String title, String folderId) {
+        currentPage = title;
+        content.removeAllViews();
+        addHeading(title);
         LinearLayout controls = new LinearLayout(this);
         controls.setOrientation(LinearLayout.HORIZONTAL);
-        controls.setBackgroundColor(panel);
-        controls.setPadding(12, 12, 12, 12);
-        addControl(controls, "RADYO", v -> showFolder("folder_radio"));
-        addControl(controls, "MÜZİK ARŞİVİM", v -> showFolder("folder_music"));
+        controls.setBackgroundColor(PANEL);
+        controls.setPadding(8, 8, 8, 8);
+        addControl(controls, "RADYO", v -> openPage("RADYO"));
+        addControl(controls, "MÜZİK", v -> openPage("MEDYA"));
         addControl(controls, "▶ / ❚❚", v -> togglePlayback());
         content.addView(controls);
-
-        TextView now = new TextView(this);
-        now.setText("MEDYA KAYNAKLARI");
-        now.setTextColor(text);
-        now.setTextSize(18);
-        now.setPadding(0, 24, 0, 12);
-        content.addView(now);
+        TextView label = new TextView(this);
+        label.setText("İÇERİKLER");
+        label.setTextColor(MUTED);
+        label.setTextSize(14);
+        label.setPadding(0, 20, 0, 8);
+        content.addView(label);
         items = new LinearLayout(this);
         items.setOrientation(LinearLayout.VERTICAL);
         content.addView(items);
-        setContentView(root);
+        showFolder(folderId);
     }
 
-    private void addNav(LinearLayout nav, String label, boolean active) {
-        TextView item = new TextView(this);
-        item.setText(label);
-        item.setTextSize(15);
-        item.setTextColor(active ? 0xFFC47B4B : 0xFFB9B5B0);
-        item.setPadding(12, 18, 12, 18);
-        nav.addView(item);
+    private void addHeading(String title) {
+        TextView heading = new TextView(this);
+        heading.setText(title);
+        heading.setTextColor(COPPER);
+        heading.setTextSize(25);
+        heading.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        heading.setPadding(0, 0, 0, 16);
+        content.addView(heading);
+    }
+
+    private void addInfoCard(String title, String description) {
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setBackgroundColor(PANEL);
+        card.setPadding(18, 16, 18, 16);
+        TextView h = new TextView(this);
+        h.setText(title);
+        h.setTextColor(COPPER);
+        h.setTextSize(17);
+        h.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        card.addView(h);
+        TextView d = new TextView(this);
+        d.setText(description);
+        d.setTextColor(TEXT);
+        d.setTextSize(15);
+        d.setPadding(0, 8, 0, 0);
+        card.addView(d);
+        content.addView(card, new LinearLayout.LayoutParams(-1, -2));
     }
 
     private void addControl(LinearLayout row, String label, View.OnClickListener listener) {
-        Button b = new Button(this);
-        b.setText(label);
-        b.setOnClickListener(listener);
-        row.addView(b, new LinearLayout.LayoutParams(0, 64, 1f));
+        Button button = new Button(this);
+        button.setText(label);
+        button.setOnClickListener(listener);
+        row.addView(button, new LinearLayout.LayoutParams(0, 58, 1f));
     }
 
     private void showFolder(String id) {
         selectedFolder = id;
-        if (browser == null || !browser.isConnected()) return;
+        if (browser == null || !browser.isConnected() || items == null) return;
         items.removeAllViews();
         browser.unsubscribe(id);
         browser.subscribe(id, new MediaBrowserCompat.SubscriptionCallback() {
             @Override public void onChildrenLoaded(@NonNull String parentId,
                     @NonNull List<MediaBrowserCompat.MediaItem> children) {
+                if (items == null) return;
                 items.removeAllViews();
                 for (MediaBrowserCompat.MediaItem child : children) {
-                    MediaDescriptionCompat d = child.getDescription();
-                    Button b = new Button(MainCarActivity.this);
-                    b.setText(d.getTitle() == null ? "Medya" : d.getTitle().toString());
-                    b.setAllCaps(false);
-                    b.setOnClickListener(v -> {
+                    MediaDescriptionCompat description = child.getDescription();
+                    Button button = new Button(MainCarActivity.this);
+                    button.setText(description.getTitle() == null ? "Medya" : description.getTitle().toString());
+                    button.setAllCaps(false);
+                    button.setOnClickListener(v -> {
                         if (child.isBrowsable()) showFolder(child.getMediaId());
-                        else if (controller != null) controller.getTransportControls().playFromMediaId(child.getMediaId(), null);
+                        else if (controller != null) controller.getTransportControls()
+                                .playFromMediaId(child.getMediaId(), null);
                     });
-                    items.addView(b, new LinearLayout.LayoutParams(-1, 58));
+                    items.addView(button, new LinearLayout.LayoutParams(-1, 58));
                 }
                 if (children.isEmpty()) showMessage("Bu bölümde içerik bulunamadı");
             }
@@ -160,12 +350,12 @@ public class MainCarActivity extends CarActivity {
     private void showMessage(String message) {
         if (items == null) return;
         items.removeAllViews();
-        TextView t = new TextView(this);
-        t.setText(message);
-        t.setTextColor(0xFFF3EDE7);
-        t.setTextSize(16);
-        t.setPadding(12, 20, 12, 20);
-        items.addView(t);
+        TextView text = new TextView(this);
+        text.setText(message);
+        text.setTextColor(TEXT);
+        text.setTextSize(16);
+        text.setPadding(12, 20, 12, 20);
+        items.addView(text);
     }
 
     @Override public void onDestroy() {
