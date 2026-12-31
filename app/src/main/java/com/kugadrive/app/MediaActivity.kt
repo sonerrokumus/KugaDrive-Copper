@@ -273,7 +273,7 @@ class MediaActivity : AppCompatActivity() {
         browser?.connect()
     }
 
-    private fun renderTracks(children: MutableList<MediaBrowserCompat.MediaItem>) {
+    private fun renderTracks(children: List<MediaBrowserCompat.MediaItem>) {
         val target = list ?: return
         target.removeAllViews()
         if (children.isEmpty()) {
