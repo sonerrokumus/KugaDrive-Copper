@@ -287,7 +287,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun openSection(label: String) {
-        if (label == "TELEFONU\\nKULLAN") {
+        if (label == "TELEFONU\nKULLAN") {
             startActivity(Intent(this, PhoneActivity::class.java))
             return
         }
