@@ -38,6 +38,7 @@ import org.json.JSONArray
  * İlk prototipte kök menü yalnızca Radyo ve Müzik Arşivim içerir.
  */
 class KugaMediaService : MediaBrowserServiceCompat() {
+    // AA launch bridge: the dedicated Kuga UI is started from the playable root action.
 
     private data class Track(
         val id: String,
