@@ -303,6 +303,10 @@ class MainActivity : AppCompatActivity() {
             startActivity(Intent(this, SettingsActivity::class.java))
             return
         }
+        if (label == "YOL TARİFİ") {
+            startActivity(Intent(this, NavigationActivity::class.java))
+            return
+        }
         val description = when (label) {
             "RADYO" -> "İnternet radyoları ve SYNC radyo bağlantısı bu bölümde yer alacak."
             "MEDYA" -> "Telefondaki müzikler ve oynatma kontrolleri bu bölümde yer alacak."

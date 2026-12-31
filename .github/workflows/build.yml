@@ -1,9 +1,9 @@
 name: KUGA Copper APK
-# Radio engine and station catalogue update
+# Navigation integration: Google Maps and Yandex launch support
 
 on:
   push:
-    branches: [main, feature/kugadrive-copper-dashboard, feature/phone-section, feature/radio-section]
+    branches: [main, feature/kugadrive-copper-dashboard, feature/phone-section, feature/radio-section, feature/navigation-section]
   workflow_dispatch:
 
 permissions:
