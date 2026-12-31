@@ -22,14 +22,29 @@ içeriyor.
 
 Bu, Mola'nın tam uygulama kaynak kodunun projeye entegre edildiği anlamına gelmez. Mevcut AAR, tek başına Mola'nın ana ekranını, Shizuku masaüstünü veya tüm oynatıcı özelliklerini sağlamaz.
 
+## Ürün öncelikleri
+
+TV/IPTV kesinlikle kapsam dışıdır. Amaç, Mola gibi SYNC 3 üzerinde güvenilir çalışan bir uygulama oluşturmak; görünüm kadar bağlantı kararlılığı ve gerçek işlevsellik önemlidir.
+
+Özellik sırası:
+1. **Temel kararlılık:** Uygulamanın SYNC 3'te görünmesi, açılması, bağlantıyı sürdürmesi ve kontrollü biçimde kapanması.
+2. **Kuga ana ekranı:** Kuga Copper görünümü; ilk aşamada yalnızca Medya menüsü etkin.
+3. **Medya ve radyo:** Yerel müzik, oynatma kontrolleri ve internet radyo istasyonları.
+4. **Telefon:** Kişiler, son aramalar, arama başlatma ve çağrı durumları; araç güvenliği ve Android Auto kısıtları gözetilerek.
+5. **Navigasyon:** Google Maps ve Yandex Navigasyon ile uyumlu geçiş/entegrasyon; gerçek araç ekranında doğrulama.
+6. **Bütünleşik test:** Medya, telefon ve navigasyonun birlikte çalışması; bağlantı kopması, yeniden bağlanma ve direksiyon/araç kontrollerinin test edilmesi.
+
 ## Uygulama sırası
 
 1. Mevcut KugaDrive projesinin temiz derlemesini ve araç ekranı girişini doğrula.
-2. Araç ekranında ilk açılış görünümünü Kuga Copper ana sayfası yap; yalnızca Medya menüsü etkin olsun.
-3. Medya ekranında yerel müzik ve radyo akışını test et; mevcut Android Auto medya servisini koru.
-4. Fermata GPL kaynak kodunu ayrı bir kaynak tabanı/alt proje olarak değerlendir; bağımlılık ve modül sınırlarını belirlemeden mevcut uygulama kimliğini veya çalışan medya servisini değiştirme.
-5. Kullanıcının sağladığı/onayladığı Ford Kuga fotoğrafını ana ekran varlığı olarak ekle.
-6. Her aşamada GitHub Actions APK derlemesi ve gerçek SYNC 3 testi yap.
+2. SYNC 3 bağlantısının temel yaşam döngüsünü doğrula: görünme, açılma, geri dönüş, kopma ve yeniden bağlanma.
+3. Araç ekranında Kuga Copper ana sayfasını oluştur; ilk aşamada yalnızca Medya menüsü etkin olsun.
+4. Mevcut medya servisini koruyarak yerel müzik ve internet radyosunu ayrı ayrı doğrula.
+5. Telefon/arama bileşenini ekle ve test et.
+6. Navigasyon uygulamalarıyla entegrasyonu ekle ve test et.
+7. Her aşamada GitHub Actions APK derlemesi ve gerçek SYNC 3 testi yap.
+8. Fermata GPL kaynak kodunu ayrı bir kaynak tabanı/alt proje olarak değerlendir; bağımlılık ve modül sınırlarını belirlemeden mevcut uygulama kimliğini veya çalışan medya servisini değiştirme.
+9. Kullanıcının sağladığı/onayladığı Ford Kuga fotoğrafını ana ekran varlığı olarak ekle.
 
 ## Kapsam dışı
 
@@ -40,4 +55,4 @@ Bu, Mola'nın tam uygulama kaynak kodunun projeye entegre edildiği anlamına ge
 
 ## İlk kabul ölçütü
 
-SYNC 3'te KugaDrive açıldığında Kuga Copper ana ekranı görünür; Medya seçildiğinde radyo ve yerel müzik listesi açılır. Diğer menüler ilk sürümde pasif/gizli kalır.
+SYNC 3'te KugaDrive açıldığında Kuga Copper ana ekranı görünür; Medya seçildiğinde radyo ve yerel müzik listesi açılır. İlk aşamada diğer menüler pasif/gizli kalır. Sonraki sürümlerde telefon ve navigasyon, medya işlevlerini bozmadan eklenir.
