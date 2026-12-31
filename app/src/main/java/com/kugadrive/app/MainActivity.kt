@@ -287,6 +287,10 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun openSection(label: String) {
+        if (label == "TELEFONU\\nKULLAN") {
+            startActivity(Intent(this, PhoneActivity::class.java))
+            return
+        }
         if (label == "MEDYA") {
             startActivity(Intent(this, MediaActivity::class.java))
             return
