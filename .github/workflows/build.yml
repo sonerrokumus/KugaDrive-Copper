@@ -29,7 +29,13 @@ jobs:
       - name: Debug APK derle
         run: gradle --no-daemon assembleDebug
       - name: APK dosyasını hazırla
-        run: cp build/outputs/apk/debug/app-debug.apk KugaDrive-Copper-debug.apk
+        run: |
+          echo 'APK dosyaları aranıyor...'
+          find . -type f -name '*.apk' -print
+          APK_PATH="$(find . -type f -name '*.apk' | head -n 1)"
+          if [ -z "$APK_PATH" ]; then echo 'APK bulunamadı'; exit 1; fi
+          echo "Bulunan APK: $APK_PATH"
+          cp "$APK_PATH" KugaDrive-Copper-debug.apk
       - uses: actions/upload-artifact@v4
         with:
           name: KugaDrive-Copper-debug
