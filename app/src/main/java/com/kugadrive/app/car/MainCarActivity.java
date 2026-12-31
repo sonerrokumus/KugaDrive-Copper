@@ -32,6 +32,7 @@ import android.support.v4.media.session.PlaybackStateCompat;
 
 import com.google.android.apps.auto.sdk.CarActivity;
 import com.kugadrive.app.KugaMediaService;
+import com.kugadrive.app.NavigationLauncher;
 
 import java.util.List;
 
@@ -50,6 +51,7 @@ public class MainCarActivity extends CarActivity {
     private String selectedFolder = "kuga_root";
     private String currentPage = "ANA SAYFA";
     private EditText phoneNumber;
+    private EditText destinationInput;
     private LinearLayout phoneItems;
     private String phoneListMode = "SON ARAMALAR";
     private ImageView heroImage;
@@ -175,10 +177,7 @@ public class MainCarActivity extends CarActivity {
     }
 
     private void openShortcut(String label) {
-        currentPage = "YOL TARİFİ";
-        content.removeAllViews();
-        addHeading("YOL TARİFİ");
-        addInfoCard(label + " konumu", "Bu kısayolun adresi ve navigasyon bağlantısı sonraki aşamada eklenecek.");
+        showNavigationPage("");
     }
 
     private void openPage(String label) {
@@ -187,6 +186,7 @@ public class MainCarActivity extends CarActivity {
         if ("RADYO".equals(label)) { showMediaPage("RADYO", "folder_radio"); return; }
         if ("MEDYA".equals(label)) { showMediaPage("MEDYA", "folder_music"); return; }
         if ("TELEFONU KULLAN".equals(label)) { showPhonePage(); return; }
+        if ("YOL TARİFİ".equals(label)) { showNavigationPage(""); return; }
 
         content.removeAllViews();
         addHeading(label);
@@ -202,6 +202,49 @@ public class MainCarActivity extends CarActivity {
             default: description = "Bu bölüm hazırlanıyor."; break;
         }
         addInfoCard("BÖLÜM HAZIR", description);
+    }
+
+    private void showNavigationPage(String preset) {
+        currentPage = "YOL TARİFİ";
+        content.removeAllViews();
+        addHeading("YOL TARİFİ");
+
+        TextView prompt = new TextView(this);
+        prompt.setText("Gideceğin adresi veya yer adını yaz.");
+        prompt.setTextColor(MUTED);
+        prompt.setTextSize(14);
+        content.addView(prompt);
+
+        destinationInput = new EditText(this);
+        destinationInput.setSingleLine(true);
+        destinationInput.setHint("Örn. İstanbul Havalimanı");
+        destinationInput.setTextColor(TEXT);
+        destinationInput.setHintTextColor(MUTED);
+        destinationInput.setTextSize(18);
+        destinationInput.setPadding(12, 6, 12, 6);
+        destinationInput.setBackgroundColor(PANEL);
+        if (preset != null && !preset.isEmpty()) destinationInput.setText(preset);
+        content.addView(destinationInput, new LinearLayout.LayoutParams(-1, 54));
+
+        LinearLayout googleRow = new LinearLayout(this);
+        googleRow.setOrientation(LinearLayout.HORIZONTAL);
+        content.addView(googleRow);
+        addControl(googleRow, "GOOGLE HARİTALAR", v ->
+                NavigationLauncher.openGoogle(this, destinationInput.getText().toString()));
+
+        LinearLayout yandexRow = new LinearLayout(this);
+        yandexRow.setOrientation(LinearLayout.HORIZONTAL);
+        content.addView(yandexRow);
+        addControl(yandexRow, "YANDEX HARİTALAR", v ->
+                NavigationLauncher.openYandexMaps(this, destinationInput.getText().toString()));
+
+        LinearLayout navigatorRow = new LinearLayout(this);
+        navigatorRow.setOrientation(LinearLayout.HORIZONTAL);
+        content.addView(navigatorRow);
+        addControl(navigatorRow, "YANDEX NAVİGASYON", v ->
+                NavigationLauncher.openYandexNavigator(this, destinationInput.getText().toString()));
+
+        addInfoCard("BİLGİ", "Google Haritalar ve Yandex Haritalar hedefi doğrudan rota aramasına aktarır. Yandex Navigasyon uygulaması açılır; Yandex'in erişim anahtarı olmadan adres panoya kopyalanır ve uygulama içinde yapıştırılır.");
     }
 
     private void showPhonePage() {
