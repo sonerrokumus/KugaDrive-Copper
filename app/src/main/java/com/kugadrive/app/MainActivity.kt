@@ -295,6 +295,10 @@ class MainActivity : AppCompatActivity() {
             startActivity(Intent(this, MediaActivity::class.java))
             return
         }
+        if (label == "RADYO") {
+            startActivity(Intent(this, RadioActivity::class.java))
+            return
+        }
         if (label == "AYARLAR") {
             startActivity(Intent(this, SettingsActivity::class.java))
             return
