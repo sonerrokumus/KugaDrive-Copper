@@ -13,13 +13,13 @@ object KugaShizukuMirror {
     private const val DESCRIPTOR = "com.kugadrive.app.car.KugaPhoneDisplayService"
     @Volatile private var service: IBinder? = null
     @Volatile private var connecting = false
-    private var callback: (() -> Unit)? = null
+    private var callback: Runnable? = null
 
     private val connection = object : ServiceConnection {
         override fun onServiceConnected(name: ComponentName?, binder: IBinder?) {
             service = binder
             connecting = false
-            callback?.invoke()
+            callback?.run()
         }
         override fun onServiceDisconnected(name: ComponentName?) {
             service = null
@@ -30,7 +30,7 @@ object KugaShizukuMirror {
     fun isRunning(): Boolean = try { Shizuku.pingBinder() && !Shizuku.isPreV11() } catch (_: Throwable) { false }
     fun hasPermission(): Boolean = try { isRunning() && Shizuku.checkSelfPermission() == android.content.pm.PackageManager.PERMISSION_GRANTED } catch (_: Throwable) { false }
 
-    fun bind(context: Context, onConnected: () -> Unit) {
+    fun bind(context: Context, onConnected: Runnable) {
         if (service?.pingBinder() == true) { onConnected(); return }
         callback = onConnected
         if (connecting) return
