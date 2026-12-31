@@ -434,6 +434,7 @@ public class MainCarActivity extends CarActivity {
         currentPage = title;
         content.removeAllViews();
         addHeading(title);
+        boolean isRadio = "RADYO".equals(title);
 
         LinearLayout playerCard = new LinearLayout(this);
         playerCard.setOrientation(LinearLayout.HORIZONTAL);
@@ -454,14 +455,14 @@ public class MainCarActivity extends CarActivity {
         details.setOrientation(LinearLayout.VERTICAL);
         details.setGravity(Gravity.CENTER_VERTICAL);
         playerTitle = new TextView(this);
-        playerTitle.setText("Henüz parça seçilmedi");
+        playerTitle.setText(isRadio ? "Henüz istasyon seçilmedi" : "Henüz parça seçilmedi");
         playerTitle.setTextColor(TEXT);
         playerTitle.setTextSize(18);
         playerTitle.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
         details.addView(playerTitle);
 
         playerArtist = new TextView(this);
-        playerArtist.setText("Müzik listesinden bir parça seç");
+        playerArtist.setText(isRadio ? "Canlı yayın listesinden bir istasyon seç" : "Müzik listesinden bir parça seç");
         playerArtist.setTextColor(MUTED);
         playerArtist.setTextSize(13);
         details.addView(playerArtist);
@@ -475,6 +476,7 @@ public class MainCarActivity extends CarActivity {
 
         playerSeek = new SeekBar(this);
         playerSeek.setMax(100);
+        if (isRadio) playerSeek.setVisibility(View.GONE);
         playerSeek.setProgressTintList(android.content.res.ColorStateList.valueOf(COPPER));
         playerSeek.setThumbTintList(android.content.res.ColorStateList.valueOf(COPPER));
         playerSeek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
@@ -490,7 +492,7 @@ public class MainCarActivity extends CarActivity {
         LinearLayout transport = new LinearLayout(this);
         transport.setOrientation(LinearLayout.HORIZONTAL);
         addControl(transport, "|◀", v -> { if (controller != null) controller.getTransportControls().skipToPrevious(); });
-        addControl(transport, "◀◀", v -> { if (controller != null) controller.getTransportControls().rewind(); });
+        if (!isRadio) addControl(transport, "◀◀", v -> { if (controller != null) controller.getTransportControls().rewind(); });
         playerPlay = new TextView(this);
         playerPlay.setText("▶");
         playerPlay.setTextColor(BG);
@@ -499,14 +501,14 @@ public class MainCarActivity extends CarActivity {
         playerPlay.setBackgroundColor(COPPER);
         playerPlay.setOnClickListener(v -> togglePlayback());
         transport.addView(playerPlay, new LinearLayout.LayoutParams(0, 44, 1.2f));
-        addControl(transport, "▶▶", v -> { if (controller != null) controller.getTransportControls().fastForward(); });
+        if (!isRadio) addControl(transport, "▶▶", v -> { if (controller != null) controller.getTransportControls().fastForward(); });
         addControl(transport, "▶|", v -> { if (controller != null) controller.getTransportControls().skipToNext(); });
         details.addView(transport);
         playerCard.addView(details, new LinearLayout.LayoutParams(0, -1, 1f));
         content.addView(playerCard, new LinearLayout.LayoutParams(-1, -2));
 
         TextView label = new TextView(this);
-        label.setText("MÜZİK ARŞİVİ");
+        label.setText(isRadio ? "CANLI İSTASYONLAR" : "MÜZİK ARŞİVİ");
         label.setTextColor(COPPER);
         label.setTextSize(13);
         label.setPadding(0, 12, 0, 6);
@@ -541,8 +543,10 @@ public class MainCarActivity extends CarActivity {
         boolean playing = state != null && state.getState() == PlaybackStateCompat.STATE_PLAYING;
         playerPlay.setText(playing ? "❚❚" : "▶");
         if (playerStatus != null) {
-            playerStatus.setText(playing ? "ŞİMDİ ÇALIYOR" :
-                    state != null && state.getState() == PlaybackStateCompat.STATE_BUFFERING ? "YÜKLENİYOR" : "KUGA COPPER PLAYER");
+            playerStatus.setText(playing ? ("RADYO".equals(currentPage) ? "CANLI YAYIN" : "ŞİMDİ ÇALIYOR") :
+                    state != null && state.getState() == PlaybackStateCompat.STATE_BUFFERING ? "YAYINA BAĞLANIYOR" :
+                    state != null && state.getState() == PlaybackStateCompat.STATE_ERROR ? "YAYIN HATASI" :
+                    state != null && state.getState() == PlaybackStateCompat.STATE_PAUSED ? "DURAKLATILDI" : "KUGA COPPER PLAYER");
         }
         if (state != null && playerSeek != null && !userSeeking) {
             long position = state.getPosition();
@@ -613,7 +617,7 @@ public class MainCarActivity extends CarActivity {
                     row.addView(title);
                     if (description.getSubtitle() != null) {
                         TextView subtitle = new TextView(MainCarActivity.this);
-                        subtitle.setText(description.getSubtitle());
+                        subtitle.setText("RADYO".equals(currentPage) ? "CANLI • " + description.getSubtitle() : description.getSubtitle());
                         subtitle.setTextColor(MUTED);
                         subtitle.setTextSize(12);
                         row.addView(subtitle);
