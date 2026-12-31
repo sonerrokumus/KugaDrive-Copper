@@ -210,41 +210,27 @@ public class MainCarActivity extends CarActivity {
         addHeading("YOL TARİFİ");
 
         TextView prompt = new TextView(this);
-        prompt.setText("Gideceğin adresi veya yer adını yaz.");
+        prompt.setText("Önce kullanmak istediğin navigasyon uygulamasını seç.");
         prompt.setTextColor(MUTED);
         prompt.setTextSize(14);
         content.addView(prompt);
 
-        destinationInput = new EditText(this);
-        destinationInput.setSingleLine(true);
-        destinationInput.setHint("Örn. İstanbul Havalimanı");
-        destinationInput.setTextColor(TEXT);
-        destinationInput.setHintTextColor(MUTED);
-        destinationInput.setTextSize(18);
-        destinationInput.setPadding(12, 6, 12, 6);
-        destinationInput.setBackgroundColor(PANEL);
-        if (preset != null && !preset.isEmpty()) destinationInput.setText(preset);
-        content.addView(destinationInput, new LinearLayout.LayoutParams(-1, 54));
-
         LinearLayout googleRow = new LinearLayout(this);
         googleRow.setOrientation(LinearLayout.HORIZONTAL);
         content.addView(googleRow);
-        addControl(googleRow, "GOOGLE HARİTALAR", v ->
-                NavigationLauncher.openGoogle(this, destinationInput.getText().toString()));
+        addControl(googleRow, "GOOGLE HARİTALAR", v -> NavigationLauncher.openGoogle(this));
 
         LinearLayout yandexRow = new LinearLayout(this);
         yandexRow.setOrientation(LinearLayout.HORIZONTAL);
         content.addView(yandexRow);
-        addControl(yandexRow, "YANDEX HARİTALAR", v ->
-                NavigationLauncher.openYandexMaps(this, destinationInput.getText().toString()));
+        addControl(yandexRow, "YANDEX HARİTALAR", v -> NavigationLauncher.openYandexMaps(this));
 
         LinearLayout navigatorRow = new LinearLayout(this);
         navigatorRow.setOrientation(LinearLayout.HORIZONTAL);
         content.addView(navigatorRow);
-        addControl(navigatorRow, "YANDEX NAVİGASYON", v ->
-                NavigationLauncher.openYandexNavigator(this, destinationInput.getText().toString()));
+        addControl(navigatorRow, "YANDEX NAVİGASYON", v -> NavigationLauncher.openYandexNavigator(this));
 
-        addInfoCard("BİLGİ", "Google Haritalar ve Yandex Haritalar hedefi doğrudan rota aramasına aktarır. Yandex Navigasyon uygulaması açılır; Yandex'in erişim anahtarı olmadan adres panoya kopyalanır ve uygulama içinde yapıştırılır.");
+        addInfoCard("BİLGİ", "Seçtiğin navigasyon uygulaması açılır. Gideceğin adresi uygulamanın kendi arama alanına yazabilirsin.");
     }
 
     private void showPhonePage() {
