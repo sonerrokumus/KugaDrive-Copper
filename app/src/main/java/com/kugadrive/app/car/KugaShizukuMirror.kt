@@ -38,7 +38,7 @@ object KugaShizukuMirror {
         try {
             val args = Shizuku.UserServiceArgs(
                 ComponentName(context.packageName, KugaPhoneDisplayService::class.java.name)
-            ).daemon(false).processNameSuffix("kuga_phone_display").debuggable(BuildConfig.DEBUG).version(1)
+            ).daemon(false).processNameSuffix("kuga_phone_display").debuggable(false).version(1)
             Shizuku.bindUserService(args, connection)
         } catch (error: Throwable) {
             connecting = false
