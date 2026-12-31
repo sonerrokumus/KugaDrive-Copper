@@ -1,13 +1,11 @@
 plugins {
-    id("com.android.application")
-    id("org.jetbrains.kotlin.android")
+    id("com.android.application") version "8.7.3"
+    id("org.jetbrains.kotlin.android") version "2.0.21"
 }
 
 val buildNumber = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
 val autoSdkFile = layout.projectDirectory.file("libs/aauto.aar")
 
-// Use the upstream Fermata AAR at a fixed, verified commit.
-// The previous Mola/Fermata fork URL no longer contained this file.
 val downloadAutoSdk by tasks.registering {
     outputs.file(autoSdkFile)
     doLast {
