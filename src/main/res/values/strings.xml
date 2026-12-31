@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">KUGA COPPER EDITION</string>
+    <string name="media_service_name">KUGA COPPER MEDYA</string>
     <string name="alt_baslik">Ford Kuga 2017 · Copper</string>
     <string name="kmh">km/h</string>
     <string name="mesafe">Mesafe</string>
