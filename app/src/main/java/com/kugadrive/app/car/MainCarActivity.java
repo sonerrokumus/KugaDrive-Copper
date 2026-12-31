@@ -238,8 +238,8 @@ public class MainCarActivity extends CarActivity {
         mirrorStatus.setTextColor(COPPER);
         mirrorStatus.setTextSize(13);
         mirrorStatus.setPadding(0, mirrorDp(8), 0, mirrorDp(8));
-        mirrorStatus.setText(KugaShizukuMirror.isRunning()
-                ? (KugaShizukuMirror.hasPermission() ? "SHIZUKU HAZIR • BAĞLANMAYA HAZIR" : "SHIZUKU AÇIK • UYGULAMA İZNİ BEKLİYOR")
+        mirrorStatus.setText(KugaShizukuMirror.INSTANCE.isRunning()
+                ? (KugaShizukuMirror.INSTANCE.hasPermission() ? "SHIZUKU HAZIR • BAĞLANMAYA HAZIR" : "SHIZUKU AÇIK • UYGULAMA İZNİ BEKLİYOR")
                 : "SHIZUKU BAĞLI DEĞİL");
         content.addView(mirrorStatus, new LinearLayout.LayoutParams(-1, -2));
 
@@ -260,14 +260,14 @@ public class MainCarActivity extends CarActivity {
             }
             @Override public void surfaceChanged(@NonNull SurfaceHolder holder, int format, int width, int height) {
                 if (mirrorDisplayId >= 0 && mirrorStartRequested) {
-                    KugaShizukuMirror.release();
+                    KugaShizukuMirror.INSTANCE.release();
                     mirrorDisplayId = -1;
                     createMirrorDisplay();
                 }
             }
             @Override public void surfaceDestroyed(@NonNull SurfaceHolder holder) {
                 mirrorSurfaceReady = false;
-                KugaShizukuMirror.release();
+                KugaShizukuMirror.INSTANCE.release();
                 mirrorDisplayId = -1;
             }
         });
@@ -275,9 +275,9 @@ public class MainCarActivity extends CarActivity {
             if (mirrorDisplayId < 0) return true;
             MotionEvent copy = MotionEvent.obtain(event);
             mirrorInputExecutor.execute(() -> {
-                try { KugaShizukuMirror.sendTouch(copy); }
+                try { KugaShizukuMirror.INSTANCE.sendTouch(copy); }
                 catch (Throwable error) {
-                    runOnUiThread(() -> setMirrorStatus("Dokunma aktarımı başarısız: " + error.getMessage()));
+                    mediaHandler.post(() -> setMirrorStatus("Dokunma aktarımı başarısız: " + error.getMessage()));
                 } finally { copy.recycle(); }
             });
             return true;
@@ -304,7 +304,7 @@ public class MainCarActivity extends CarActivity {
     }
 
     private void connectShizukuMirror() {
-        if (!KugaShizukuMirror.isRunning()) {
+        if (!KugaShizukuMirror.INSTANCE.isRunning()) {
             setMirrorStatus("Önce Shizuku'yu başlat. Ardından KugaDrive'a dönüp yeniden bağlan.");
             try {
                 Intent launch = getPackageManager().getLaunchIntentForPackage("moe.shizuku.privileged.api");
@@ -315,7 +315,7 @@ public class MainCarActivity extends CarActivity {
             }
             return;
         }
-        if (!KugaShizukuMirror.hasPermission()) {
+        if (!KugaShizukuMirror.INSTANCE.hasPermission()) {
             setMirrorStatus("Shizuku izni isteniyor. Açılan pencerede KugaDrive'a izin ver, sonra tekrar bağlan.");
             try { rikka.shizuku.Shizuku.requestPermission(MIRROR_SHIZUKU_PERMISSION); }
             catch (Throwable error) { setMirrorStatus("Shizuku izin isteği başarısız: " + error.getMessage()); }
@@ -324,7 +324,7 @@ public class MainCarActivity extends CarActivity {
         mirrorStartRequested = true;
         setMirrorStatus("Shizuku servisine bağlanılıyor…");
         try {
-            KugaShizukuMirror.bind(this, () -> runOnUiThread(this::createMirrorDisplay));
+            KugaShizukuMirror.INSTANCE.bind(this, () -> { mediaHandler.post(this::createMirrorDisplay); });
             if (mirrorSurfaceReady) createMirrorDisplay();
         } catch (Throwable error) {
             setMirrorStatus("Shizuku servisi başlatılamadı: " + error.getMessage());
@@ -338,7 +338,7 @@ public class MainCarActivity extends CarActivity {
             int width = Math.max(1, mirrorSurface.getWidth());
             int height = Math.max(1, mirrorSurface.getHeight());
             int density = getResources().getDisplayMetrics().densityDpi;
-            mirrorDisplayId = KugaShizukuMirror.createDisplay(surface, width, height, density);
+            mirrorDisplayId = KugaShizukuMirror.INSTANCE.createDisplay(surface, width, height, density);
             if (mirrorDisplayId < 0) {
                 setMirrorStatus("Sanal ekran oluşturulamadı. Shizuku iznini ve Android sürümünü kontrol et.");
             } else {
@@ -353,8 +353,8 @@ public class MainCarActivity extends CarActivity {
     private void sendMirrorKey(int keyCode) {
         if (mirrorDisplayId < 0) { setMirrorStatus("Önce Shizuku ile bağlan."); return; }
         mirrorInputExecutor.execute(() -> {
-            try { KugaShizukuMirror.key(keyCode); }
-            catch (Throwable error) { runOnUiThread(() -> setMirrorStatus("Tuş aktarımı başarısız: " + error.getMessage())); }
+            try { KugaShizukuMirror.INSTANCE.key(keyCode); }
+            catch (Throwable error) { mediaHandler.post(() -> setMirrorStatus("Tuş aktarımı başarısız: " + error.getMessage())); }
         });
     }
 
@@ -362,10 +362,10 @@ public class MainCarActivity extends CarActivity {
         if (mirrorDisplayId < 0) { setMirrorStatus("Önce Shizuku ile bağlan."); return; }
         mirrorInputExecutor.execute(() -> {
             try {
-                String error = KugaShizukuMirror.launch("__HOME__");
-                runOnUiThread(() -> setMirrorStatus(error.isEmpty() ? "Telefon ana ekranı açılıyor…" : error));
+                String error = KugaShizukuMirror.INSTANCE.launch("__HOME__");
+                mediaHandler.post(() -> setMirrorStatus(error.isEmpty() ? "Telefon ana ekranı açılıyor…" : error));
             } catch (Throwable error) {
-                runOnUiThread(() -> setMirrorStatus("Ana ekran açılamadı: " + error.getMessage()));
+                mediaHandler.post(() -> setMirrorStatus("Ana ekran açılamadı: " + error.getMessage()));
             }
         });
     }
@@ -385,12 +385,12 @@ public class MainCarActivity extends CarActivity {
                 String component = info.activityInfo.packageName + "/" + info.activityInfo.name;
                 mirrorInputExecutor.execute(() -> {
                     try {
-                        String error = KugaShizukuMirror.launch(component);
-                        runOnUiThread(() -> setMirrorStatus(error.isEmpty()
+                        String error = KugaShizukuMirror.INSTANCE.launch(component);
+                        mediaHandler.post(() -> setMirrorStatus(error.isEmpty()
                                 ? info.loadLabel(getPackageManager()) + " açılıyor…"
                                 : "Uygulama açılamadı: " + error));
                     } catch (Throwable error) {
-                        runOnUiThread(() -> setMirrorStatus("Uygulama açılamadı: " + error.getMessage()));
+                        mediaHandler.post(() -> setMirrorStatus("Uygulama açılamadı: " + error.getMessage()));
                     }
                 });
             });
@@ -939,7 +939,7 @@ public class MainCarActivity extends CarActivity {
     @Override public void onDestroy() {
         mirrorStartRequested = false;
         mirrorDisplayId = -1;
-        KugaShizukuMirror.release();
+        KugaShizukuMirror.INSTANCE.release();
         mirrorInputExecutor.shutdownNow();
         mediaHandler.removeCallbacks(playerRefresh);
         if (youtubeWebView != null) {
