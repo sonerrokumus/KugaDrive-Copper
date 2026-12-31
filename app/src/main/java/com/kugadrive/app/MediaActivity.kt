@@ -69,7 +69,7 @@ class MediaActivity : AppCompatActivity() {
     }
 
     private val subscriptionCallback = object : MediaBrowserCompat.SubscriptionCallback() {
-        override fun onChildrenLoaded(parentId: String, children: MutableList<MediaBrowserCompat.MediaItem>) {
+        override fun onChildrenLoaded(parentId: String, children: List<MediaBrowserCompat.MediaItem>) {
             renderTracks(children)
         }
         override fun onError(parentId: String) {
@@ -215,14 +215,16 @@ class MediaActivity : AppCompatActivity() {
             gravity = Gravity.CENTER
             setPadding(0, dp(5), 0, dp(2))
         }
-        fun addControl(text: String, primary: Boolean = false, weight: Float = 1f, click: () -> Unit) {
-            controls.addView(action(text, primary, click), LinearLayout.LayoutParams(0, dp(if (primary) 54 else 46), weight).apply {
+        fun addControl(text: String, primary: Boolean = false, weight: Float = 1f, click: () -> Unit): TextView {
+            val control = action(text, primary, click)
+            controls.addView(control, LinearLayout.LayoutParams(0, dp(if (primary) 54 else 46), weight).apply {
                 marginStart = dp(5); marginEnd = dp(5)
             })
+            return control
         }
         addControl("|◀") { controller?.transportControls?.skipToPrevious() }
         addControl("◀◀") { controller?.transportControls?.rewind() }
-        addControl("▶", true, 1.25f) { togglePlayback() }
+        playPause = addControl("▶", true, 1.25f) { togglePlayback() }
         addControl("▶▶") { controller?.transportControls?.fastForward() }
         addControl("▶|") { controller?.transportControls?.skipToNext() }
         playerPanel.addView(controls)
