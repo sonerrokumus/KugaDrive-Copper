@@ -6,9 +6,7 @@ import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.view.Gravity
-import android.view.inputmethod.EditorInfo
 import android.widget.Button
-import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
@@ -19,7 +17,6 @@ class NavigationActivity : AppCompatActivity() {
     private val panelBgColor = Color.rgb(29, 34, 37)
     private val primaryTextColor = Color.rgb(245, 239, 232)
     private val mutedTextColor = Color.rgb(166, 163, 158)
-    private lateinit var destinationInput: EditText
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -44,61 +41,40 @@ class NavigationActivity : AppCompatActivity() {
             gravity = Gravity.CENTER
         }, LinearLayout.LayoutParams(-1, dp(42)))
         root.addView(TextView(this).apply {
-            text = "Gideceğin adresi veya yer adını yaz, kullanmak istediğin navigasyonu seç."
-            textSize = 13f
+            text = "Önce kullanmak istediğin navigasyon uygulamasını seç."
+            textSize = 14f
             setTextColor(mutedTextColor)
             gravity = Gravity.CENTER
-        }, LinearLayout.LayoutParams(-1, dp(34)))
-
-        destinationInput = EditText(this).apply {
-            hint = "Örn. İstanbul Havalimanı"
-            setSingleLine(true)
-            imeOptions = EditorInfo.IME_ACTION_GO
-            textSize = 17f
-            setTextColor(primaryTextColor)
-            setHintTextColor(mutedTextColor)
-            setPadding(dp(14), 0, dp(14), 0)
-            setBackground(makePanelDrawable())
-            setOnEditorActionListener { _, actionId, _ ->
-                if (actionId == EditorInfo.IME_ACTION_GO) {
-                    NavigationLauncher.openGoogle(this@NavigationActivity, destinationInput.text.toString())
-                    true
-                } else false
-            }
-        }
-        root.addView(destinationInput, LinearLayout.LayoutParams(-1, dp(54)).apply {
-            topMargin = dp(8)
-            bottomMargin = dp(12)
-        })
+        }, LinearLayout.LayoutParams(-1, dp(42)))
 
         val choices = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
         }
         choices.addView(navButton("GOOGLE\nHARİTALAR") {
-            NavigationLauncher.openGoogle(this, destinationInput.text.toString())
-        }, LinearLayout.LayoutParams(0, dp(76), 1f).apply { marginEnd = dp(6) })
+            NavigationLauncher.openGoogle(this@NavigationActivity)
+        }, LinearLayout.LayoutParams(0, dp(82), 1f).apply { marginEnd = dp(6) })
         choices.addView(navButton("YANDEX\nHARİTALAR") {
-            NavigationLauncher.openYandexMaps(this, destinationInput.text.toString())
-        }, LinearLayout.LayoutParams(0, dp(76), 1f).apply {
+            NavigationLauncher.openYandexMaps(this@NavigationActivity)
+        }, LinearLayout.LayoutParams(0, dp(82), 1f).apply {
             marginStart = dp(3)
             marginEnd = dp(3)
         })
         choices.addView(navButton("YANDEX\nNAVİGASYON") {
-            NavigationLauncher.openYandexNavigator(this, destinationInput.text.toString())
-        }, LinearLayout.LayoutParams(0, dp(76), 1f).apply { marginStart = dp(6) })
-        root.addView(choices, LinearLayout.LayoutParams(-1, dp(82)))
+            NavigationLauncher.openYandexNavigator(this@NavigationActivity)
+        }, LinearLayout.LayoutParams(0, dp(82), 1f).apply { marginStart = dp(6) })
+        root.addView(choices, LinearLayout.LayoutParams(-1, dp(90)))
 
         root.addView(TextView(this).apply {
-            text = "Not: Yandex Navigasyon'a adresi otomatik aktarmak için Yandex'in uygulama erişim anahtarı gerekir. Anahtar olmadan uygulama açılır ve adres panoya kopyalanır."
-            textSize = 10f
-            setTextColor(mutedTextColor)
+            text = "Uygulama açıldıktan sonra gideceğin adresi kendi arama alanına yazabilirsin."
+            textSize = 12f
+            setTextColor(primaryTextColor)
             gravity = Gravity.CENTER
-            setPadding(dp(8), dp(6), dp(8), dp(6))
+            setPadding(dp(8), dp(8), dp(8), dp(8))
         }, LinearLayout.LayoutParams(-1, dp(48)))
 
         root.addView(navButton("‹  ANA EKRANA DÖN") { finish() },
-            LinearLayout.LayoutParams(dp(230), dp(44)).apply { topMargin = dp(5) })
+            LinearLayout.LayoutParams(dp(230), dp(44)).apply { topMargin = dp(8) })
         setContentView(root)
     }
 
