@@ -31,6 +31,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import androidx.media.MediaBrowserServiceCompat
+import com.kugadrive.app.car.KugaProjectionLauncher
 import org.json.JSONArray
 
 /**
@@ -136,13 +137,17 @@ class KugaMediaService : MediaBrowserServiceCompat() {
     }
 
     override fun onGetRoot(clientPackageName: String, clientUid: Int, rootHints: Bundle?): BrowserRoot =
-        BrowserRoot(ROOT, null)
+        BrowserRoot(if (clientPackageName == GEARHEAD_PACKAGE) AA_ROOT else ROOT, null)
 
     override fun onLoadChildren(
         parentId: String,
         result: Result<MutableList<MediaBrowserCompat.MediaItem>>
     ) {
         when (parentId) {
+            AA_ROOT -> result.sendResult(mutableListOf(
+                openUiItem(),
+                folder(ROOT, "Radyo ve Müzik", "Canlı radyo istasyonları ve müzik arşivin")
+            ))
             ROOT -> {
                 val items = listOf(
                     folder(RADIO_FOLDER, "Radyo", "Canlı radyo istasyonları"),
@@ -161,6 +166,20 @@ class KugaMediaService : MediaBrowserServiceCompat() {
             }
             else -> result.sendResult(mutableListOf())
         }
+    }
+
+    private fun openUiItem(): MediaBrowserCompat.MediaItem {
+        val description = MediaDescriptionCompat.Builder()
+            .setMediaId(OPEN_UI_ID)
+            .setTitle("KUGA COPPER ANA EKRAN")
+            .setSubtitle("Kuga Copper Edition arayüzünü aç")
+            .build()
+        return MediaBrowserCompat.MediaItem(description, MediaBrowserCompat.MediaItem.FLAG_PLAYABLE)
+    }
+
+    override fun onLoadItem(itemId: String, result: Result<MediaBrowserCompat.MediaItem>) {
+        if (itemId == OPEN_UI_ID) result.sendResult(openUiItem())
+        else result.sendResult(null)
     }
 
     private fun folder(id: String, title: String, subtitle: String): MediaBrowserCompat.MediaItem {
@@ -219,6 +238,16 @@ class KugaMediaService : MediaBrowserServiceCompat() {
     private val callback = object : MediaSessionCompat.Callback() {
         override fun onPlayFromMediaId(mediaId: String, extras: Bundle?) {
             when {
+                mediaId == OPEN_UI_ID -> {
+                    setState(PlaybackStateCompat.STATE_CONNECTING)
+                    KugaProjectionLauncher.open(this@KugaMediaService) { launchResult ->
+                        setState(
+                            if (launchResult == KugaProjectionLauncher.Result.STARTED)
+                                PlaybackStateCompat.STATE_PAUSED
+                            else PlaybackStateCompat.STATE_ERROR
+                        )
+                    }
+                }
                 mediaId.startsWith("radio_") -> {
                     queue = loadRadioStations()
                     val i = queue.indexOfFirst { it.id == mediaId }
@@ -454,6 +483,9 @@ class KugaMediaService : MediaBrowserServiceCompat() {
         const val RADIO_CUSTOM_KEY = "custom_stations"
         private const val MAX_RADIO_RETRIES = 3
         private const val ROOT = "kuga_root"
+        private const val AA_ROOT = "kuga_aa_root"
+        private const val OPEN_UI_ID = "kuga_open_ui"
+        private const val GEARHEAD_PACKAGE = "com.google.android.projection.gearhead"
         private const val RADIO_FOLDER = "folder_radio"
         private const val MUSIC_FOLDER = "folder_music"
         private const val CHANNEL = "kuga_copper_media"
